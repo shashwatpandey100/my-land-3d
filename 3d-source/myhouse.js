@@ -123,6 +123,9 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load }) {
     if (X1 < 37.9) lawn(X1 + .05, PO - 1.05, 38.23, F - 1.05);
     if (p.R >= 1) pave(X1 + .02, F - 1, 38.23, 99.2);                                   // the lane beside Monu
     lay(slabs, look); bedsAt(p);
+    { const g = new T.BoxGeometry(.3, 1, 10).toNonIndexed(), P = g.attributes.position;      // closed side of the sloping part of the lane, up to the low edge
+      for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) > 0 ? .23 + (G + .08 - .23) * (P.getZ(i) + 5) / 10 : 0);
+      g.computeVertexNormals(); put(new T.Mesh(g, kerb), E + .15, 0, 28); }
     for (let i = tufts.length; i--;) { const [x, z] = tufts[i]; if ((z > 22.9 && x < E + (z > 33 ? .4 : .12)) || (Math.abs(x - MANDIR.x) < 4.45 && z < MANDIR.z + 5.1 && z > MANDIR.z - 4.45)) { tufts[i] = tufts[tufts.length - 1]; tufts.pop(); } }      // no grass on the lane or through the mandir
     rooms.plants = [];
     for (const some of squares(tufts.map(([x, z, h, s]) => [x, h, z, s]), 13)) { some.sort((a, b) => (a[3] * 97 % 1) - (b[3] * 97 % 1)); rooms.plants.push(many(blade, leafMat, some.length, i => { const [x, h, z, s] = some[i]; o.position.set(x, .07, z); o.rotation.set(0, s * 6.3, 0); o.scale.set(.32, h, .32); c.setHSL(.215 + .055 * s, .5, .17 + .15 * ((s * 7.3) % 1)); })); const g = rooms.plants.at(-1); g.castShadow = false; g.userData.share = [[26, 1], [55, .55], [1e9, .25]]; g.userData.all = some.length; }      // mixed order, so any part of the list is spread over the whole square
