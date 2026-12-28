@@ -1,5 +1,5 @@
 /* Puts the house on the screen: materials, stored daylight, doors that open by themselves. Sizes live in house.js. */
-import { makeFloors } from './floors.js'; import { houseMeshes } from './housemesh.js'; import { AXIS, ROW, TREE, START, plan } from './house.js'; import { bakeData } from './bakedata.js'; import { relight } from './relight.js';
+import { makeGloss } from './gloss.js'; import { makeFloors } from './floors.js'; import { houseMeshes } from './housemesh.js'; import { FL, AXIS, ROW, TREE, START, plan } from './house.js'; import { bakeData } from './bakedata.js'; import { relight } from './relight.js';
 import lightOne from './tex/light.bin'; import nightOne from './tex/night.bin'; import { LIGHT } from './daytime.js'; import teakURL from './tex/teak.webp'; import graniteURL from './tex/granite.webp';
 
 export function buildRooms({ T, R, load, paint, parent, roof }) {
@@ -34,6 +34,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
       .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace(/vec3 irradiance = getAmbientLightIrradiance\([^;]*;/, 'vec3 irradiance = vBake * uDay + vLamp * uNight;').replace(/irradiance \+= getHemisphereLightIrradiance\([^;]*;/, '').replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mix(smoothstep(0., .6, vSun), 1., uMoved);'))
       .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', '').replace('radiance += iblRadiance;', 'radiance += iblRadiance * smoothstep(0., .3, max(vBake.g * uDay.g, vLamp.g * uNight));')); };
   for (const m of Object.values(M)) { m.onBeforeCompile = bake; m.customProgramCacheKey = () => 'house'; }
+  const gloss = makeGloss({ T, y: FL }); for (const m of [M.dark, M.oxide, M.blacktile]) { m.onBeforeCompile = sh => { bake(sh); gloss.inject(sh); }; m.customProgramCacheKey = () => 'house-floor'; }
   M.white.onBeforeCompile = sh => { bake(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = position; vFace = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vFace;').replace('#include <color_fragment>', `#include <color_fragment>
@@ -64,7 +65,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   const cells = new Map(), key = (x, y, z) => Math.round(x / 2) + ',' + Math.round(y / 3) + ',' + Math.round(z / 2); { let a = 0; for (const s of sets) { const n = s.pos.length / 3; if (/^(dark|oxide|stone|wash|granite|slab|blacktile|chev|teak)\^?$/.test(s.key)) for (let i = 0; i < n; i++) if (s.nrm[i * 3 + 1] > .9) { const j = (a + i) * 4, l = [0, 1, 2].reduce((t, k) => t + 2 * (light[j + k] / 255) ** 2 / 3, 0), q = key(s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]), c = cells.get(q) || [0, 0]; c[0] += l; c[1]++; cells.set(q, c); } a += n; } }
   const probe = (x, y, z) => { if (!parent.visible) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
   const drop = () => { for (const g of [here, above]) { g.traverse(m => m.geometry?.dispose()); g.removeFromParent(); } };
-  parent.add(here); roof.add(above);      // last: until here nothing of the new house is on the screen
+  here.userData.house = above.userData.house = true; parent.add(here); roof.add(above);      // last: until here nothing of the new house is on the screen
   return { H, doors, lids, probe, drop, ...plan(cfg), on: () => here.visible }; };
   const key = c => `${c.L}_${c.R}_${c.B}_${c.C}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
   const first = make(START, houseMeshes(T, false, START), lightOne, nightOne);
@@ -76,6 +77,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
     if (!got) { got = await relight(D, { gaveUp: () => me !== wanted }); if (!got) return false; D.H.bakedNow = 1; done.set(k, got); if (done.size > 60) done.delete([...done.keys()][1]); }
     if (me !== wanted) return false;
     const old = rooms.now; rooms.now = rooms.all[0] = make(cfg, D, got.day, got.night); old.drop(); shown = k; rooms.size = cfg; return true; };
-  rooms.floors = makeFloors({ T, mats: [M.dark, M.oxide, M.blacktile], load, offset: [-(AXIS % 2) / 8, -(ROW % 2) / 8] });      // hall, kitchen, bedrooms and verandah; washrooms keep their own
+  rooms.floors = makeFloors({ T, mats: [M.dark, M.oxide, M.blacktile], load, gloss, offset: [-(AXIS % 2) / 8, -(ROW % 2) / 8] });      // hall, kitchen, bedrooms and verandah; washrooms keep their own
+  rooms.gloss = gloss;
   return rooms;
 }

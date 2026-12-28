@@ -585,7 +585,7 @@ let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = l
   const { X0: a, X1: b, OV, ZF, PO } = rooms.now; return (x > a + .45 && x < b - .45 && z > ZF + .45 && z < 98.8) || (x > -4 && x < 12.3 && z >= 98.8) ? INDOOR : (x > a - .05 && x < b + .05 && z > PO && z <= ZF + .45) || (x > a - OV && x <= a + .45 && z > ZF - .75 && z < 77.8) ? 1.12 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false, shots = []; function mirror() { mirrored = true; const old = shots; shots = []; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const out = pm.fromCubemap(rt.texture); rt.dispose(); shots.push(out); return out.texture; };
-  const inn = shot(16, 6.2, 72), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
+  const inn = shot(16, 6.2, 72), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = m.userData.env ?? { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
 let seen = 0; function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
@@ -607,6 +607,7 @@ let seen = 0; function frame(now) {
   day?.follow(cam);
   if (calmly) sharp.still(); else sharp.moving(now - seen); calmly = false; seen = now;
   shadows(stale, man.body.visible); stale = !!pending;
+  rooms.gloss.draw(renderer, scene, cam, mine, man.body);
   renderer.render(scene, cam); if (!pending && !mirrored) mirror(); document.body.dataset.ready = pending ? '' : 'yes';
 }
 function size() {
@@ -619,9 +620,9 @@ for (const g of [world, trees, shed, monuNow]) g.traverse(m => { if (m.isMesh &&
 /* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */
 day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(SIZE, mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
 const sow = on => { rooms.green(on); $('#green').checked = on; try { localStorage.setItem('no-garden', on ? '' : '1'); } catch {} stale = true; draw(); };
-/* the floor finish: remembered; oxide and limestone come in colours, and each remembers the one last picked */
-const tones = { oxide: 'oxide:red', lime: 'lime:light' };
-const lay = key => { const kind = key.split(':')[0]; if (tones[kind]) { if (key === kind) key = tones[kind]; else tones[kind] = key; }
+/* the floor finish: remembered; oxide comes in colours and remembers the one last picked */
+const tones = { oxide: 'oxide:red' };
+const lay = key => { if (!['kota', 'oxide', 'terracotta'].includes(key.split(':')[0])) key = 'kota'; const kind = key.split(':')[0]; if (tones[kind]) { if (key === kind) key = tones[kind]; else tones[kind] = key; }
   document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', b.dataset.floor === key || b.dataset.floor === kind)); document.querySelectorAll('#floors [data-of]').forEach(r => r.hidden = r.dataset.of !== kind);
   try { localStorage.setItem('floor', key); } catch {} rooms.floors.set(key).then(() => { mirrored = false; draw(); }); };
 document.querySelectorAll('#floors button').forEach(b => b.onclick = () => lay(b.dataset.floor));
