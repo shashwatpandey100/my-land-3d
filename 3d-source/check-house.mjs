@@ -11,7 +11,7 @@ for (const cfg of sizes) { let H; try { H = buildHouse(T, cfg); } catch (e) { ba
   for (const p of all) { if (!known.has(p.mat) || p.top && !known.has(p.top)) bad('no material ' + p.mat, cfg); if (!(p.mat in ALBEDO) && !p.thin) bad('no light value for ' + p.mat, cfg); if (![0, 1, 2].every(k => p.hi[k] - p.lo[k] > .001)) bad('empty or inside out: ' + txt(p), cfg); }
   for (const l of [...H.loose, ...H.lathes]) if (!known.has(l.mat)) bad('no material ' + l.mat, cfg); for (const d of H.doors) for (const p of d.leaf) if (!known.has(p[0])) bad('no material ' + p[0], cfg);
   const monu = all.filter(p => p.mat === 'white' && p.a === 0 && Math.abs(p.hi[0] - X1) < .01 && p.hi[2] - p.lo[2] > 30)[0];
-  if (monu.holes.length !== (cfg.R >= WIN_GAP ? 3 : 0)) bad('wrong number of windows towards Monu', cfg); if (skylights(cfg).length !== 1) bad('roof glass over the kitchen is missing', cfg);
+  if (monu.holes.length !== (cfg.R >= WIN_GAP ? 5 : 0)) bad('wrong number of windows towards Monu', cfg); if (skylights(cfg).length !== 1) bad('roof glass over the kitchen is missing', cfg);
   const main = H.doors.filter(d => d.alongX && d.wide && d.cz > ZF - .3 && d.cz < ZF + 1); if (main.length !== 2 || main.some(d => Math.abs(d.cx - MID) > .01)) bad('front door not one pair in the middle', cfg);
   for (const p of solid) for (const h of p.holes) { const [u, v] = H.UV[p.a], q = { lo: [0, 0, 0], hi: [0, 0, 0] }; q.lo[p.a] = p.lo[p.a] - (p.a === 1 ? 0 : 1); q.hi[p.a] = p.hi[p.a] + (p.a === 1 ? 0 : 1); q.lo[u] = h[0] + .12; q.hi[u] = h[1] - .12; q.lo[v] = h[2] + .12; q.hi[v] = h[3] - .12;
     for (const b of H.boxes) if (b.p !== p && !b.p.detail && b.hi[1] > 1.45 && cross(q, b)) bad(`${txt(b)} stands in an opening of ${txt(p)}`.replace(/x\S+ /g, ''), cfg); }
