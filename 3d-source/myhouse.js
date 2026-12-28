@@ -101,28 +101,29 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load }) {
     many(big, leafMat, beds, i => { const [x, y, z, t, s, u] = leaves[i]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
     many(new T.CylinderGeometry(.018, .028, 1, 5), new T.MeshStandardMaterial({ roughness: .8 }), stems.length, i => { const [x, z, X, y, Z, b] = stems[i], h = Math.hypot(X - x, y, Z - z); o.position.set((x + X) / 2, b + y / 2, (z + Z) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(X - x, y, Z - z).normalize()); o.scale.set(1, h, 1); c.setHSL(.24, .4, .25); });
     /* along the verandah: a bed on both sides of the steps and a pot beside each end of them. The low edge is made so that it does not stop anyone */
-    bedsAt = ({ X0, X1, MID, D, E, PO }) => { leaves.length = stems.length = 0; const step = D / 2 + 1;
+    bedsAt = ({ X0, X1, MID, D, E, PO }, green) => { leaves.length = stems.length = 0; const step = D / 2 + 1;
       const long = Math.min(MID - step - .1 - E - .35, X1 - .05 - MID - step - .1, L - MID - step - .2), side = Math.min(MID - E - .35, L - .1 - MID) - .85;
-      round(MID, 9.8, 1.9, .1, 7, 9); 
-      for (const [p, q] of [[MID - step - .1 - long, MID - step - .1], [MID + step + .1, MID + step + .1 + long]]) if (q - p > 1) { bed(p, PO - 1, q, PO - .06, .13, 1.1, 1.8); put(new T.Mesh(new T.BoxGeometry(q - p, .3, .1).toNonIndexed(), kerb), (p + q) / 2, .15, PO - 1.01); }
+      if (green) round(MID, 9.8, 1.9, .1, 7, 9);
+      for (const [p, q] of [[MID - step - .1 - long, MID - step - .1], [MID + step + .1, MID + step + .1 + long]]) if (green && q - p > 1) { bed(p, PO - 1, q, PO - .06, .13, 1.1, 1.8); put(new T.Mesh(new T.BoxGeometry(q - p, .3, .1).toNonIndexed(), kerb), (p + q) / 2, .15, PO - 1.01); }
       many(big, leafMat, leaves.length, n => { const [x, y, z, t, s, u] = leaves[n]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
-      potted([[MID + step + .75, PO - 1.85, .1, .62, .85, 'fern'], [MID - step - .75, PO - 1.85, .1, .62, .85, 'fern'], [-3.75, 97.95, G, .42, .9, 'snake'], [X0 - .62, 97, G, .4, .8, 'fern'], ...(side > step + 2 ? [[MID - side, 34.6, .1, .5, 1, 'snake'], [MID + side, 34.6, .1, .5, 1, 'snake']] : [])]); }; }
+      potted([...(green ? [[MID + step + .75, PO - 1.85, .1, .62, .85, 'fern'], [MID - step - .75, PO - 1.85, .1, .62, .85, 'fern']] : []), [-3.75, 97.95, G, .42, .9, 'snake'], [X0 - .62, 97, G, .4, .8, 'fern'], ...(green && side > step + 2 ? [[MID - side, 34.6, .1, .5, 1, 'snake'], [MID + side, 34.6, .1, .5, 1, 'snake']] : [])]); }; }
   const house = parent; buildMandir({ T, paint, plain, parent, block });
 
   /* ---------- everything that moves when the house changes size: the front path, lawns, beds, pots, the paving of the lane beside Monu ---------- */
   const blade = (() => { const P = [], N = []; for (let i = 0; i < 4; i++) { const t = i * 1.6 + .4, dx = Math.cos(t), dz = Math.sin(t), l = .35 + .12 * i; P.push(dx * .1 - dz * .035, 0, dz * .1 + dx * .035, dx * .1 + dz * .035, 0, dz * .1 - dx * .035, dx * l, 1 - .12 * i, dz * l); for (let k = 0; k < 3; k++) N.push(0, 1, 0); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; })();
-  let garden = null;
-  rooms.front = cfg => { const p = plan(cfg), { X0, X1, MID, D, E, PO, ZF: F } = p, step = D / 2 + 1, S0 = PO - 2.25, keep = R, was = parent;
+  let garden = null, green = true, sized = START;
+  rooms.green = on => { green = on; rooms.front(sized); };      // off: the front is bare sand, without paths, lawns, beds and pots
+  rooms.front = cfg => { sized = cfg; const p = plan(cfg), { X0, X1, MID, D, E, PO, ZF: F } = p, step = D / 2 + 1, S0 = PO - 2.25, keep = R, was = parent;
     let seed = 99; R = (a, b) => a + (seed = seed * 16807 % 2147483647) / 2147483647 * (b - a);      // the same grass every time
     if (garden) { garden.traverse(m => { if (m.isInstancedMesh) m.dispose(); else m.geometry?.dispose(); }); garden.removeFromParent(); }
     garden = new T.Group(); house.add(garden); parent = garden; slabs.length = tufts.length = 0;
     /* the same on both sides of the main door: a path straight to the steps, a path across from edge to edge, lawns left and right, a round bed in the middle of the front lawn, and a short path to the steps of the mandir */
-    const m0 = MANDIR.x - 1.7, m1 = MANDIR.x + 1.7, mz = MANDIR.z + 6.2; pave(CAR + .1, 17.2, L - .02, 22.4, { along: 'x' }); pave(m0, mz, m1, 17.15); pave(MID - 3, 22.45, MID + 3, S0);
-    for (const q of [[CAR + .1, T0, m0 - .05, 17.15], [m1 + .05, T0, L, 17.15], [m0 - .05, T0, m1 + .05, mz - .05], [MID + 3.05, 22.45, L, GHUR], [CAR + .1, 22.45, MID - 3.05, 23.1], [E + .1, 23.1, MID - 3.05, GHUR], [E + .35, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, L, S0], [E + .35, S0, MID - step - .05, PO - 1.05], [MID + step + .05, S0, L, PO - 1.05]]) if (q[2] - q[0] > .2) lawn(...q);
-    if (X1 < 37.9) lawn(X1 + .05, PO - 1.05, 38.23, F - 1.05);
+    const m0 = MANDIR.x - 1.7, m1 = MANDIR.x + 1.7, mz = MANDIR.z + 6.2; if (green) { pave(CAR + .1, 17.2, L - .02, 22.4, { along: 'x' }); pave(m0, mz, m1, 17.15); pave(MID - 3, 22.45, MID + 3, S0); }
+    if (green) for (const q of [[CAR + .1, T0, m0 - .05, 17.15], [m1 + .05, T0, L, 17.15], [m0 - .05, T0, m1 + .05, mz - .05], [MID + 3.05, 22.45, L, GHUR], [CAR + .1, 22.45, MID - 3.05, 23.1], [E + .1, 23.1, MID - 3.05, GHUR], [E + .35, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, L, S0], [E + .35, S0, MID - step - .05, PO - 1.05], [MID + step + .05, S0, L, PO - 1.05]]) if (q[2] - q[0] > .2) lawn(...q);
+    if (green && X1 < 37.9) lawn(X1 + .05, PO - 1.05, 38.23, F - 1.05);
     if (p.R >= 1) pave(X1 + .02, F - 1, 38.23, 99.2);                                   // the lane beside Monu
-    lay(slabs, look); bedsAt(p);
+    lay(slabs, look); bedsAt(p, green);
     { const g = new T.BoxGeometry(.3, 1, 10).toNonIndexed(), P = g.attributes.position;      // closed side of the sloping part of the lane, up to the low edge
       for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) > 0 ? .23 + (G + .08 - .23) * (P.getZ(i) + 5) / 10 : 0);
       g.computeVertexNormals(); put(new T.Mesh(g, kerb), E + .15, 0, 28); }

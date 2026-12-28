@@ -620,6 +620,8 @@ for (const g of [world, trees, shed, monuNow]) g.traverse(m => { if (m.isMesh &&
 day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(SIZE, mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
 const rain = makeRain(scene, matchMedia('(pointer: coarse)').matches ? 4000 : 9000);
 const pour = on => { rain.set(on); $('#rain').checked = on; try { localStorage.setItem('rain', on ? '1' : ''); } catch {} day.rain(on); };
+const sow = on => { rooms.green(on); $('#green').checked = on; try { localStorage.setItem('no-garden', on ? '' : '1'); } catch {} stale = true; draw(); };
+$('#green').onchange = e => sow(e.target.checked); try { if (localStorage.getItem('no-garden')) sow(false); } catch {}
 $('#rain').onchange = e => pour(e.target.checked); try { if (localStorage.getItem('rain')) pour(true); } catch {}
 addEventListener('resize', size); size(); go('corner', true);
 window.__go = k => go(k, true);
