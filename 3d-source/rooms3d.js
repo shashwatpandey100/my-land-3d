@@ -34,6 +34,12 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
       .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace(/vec3 irradiance = getAmbientLightIrradiance\([^;]*;/, 'vec3 irradiance = vBake * uDay + vLamp * uNight;').replace(/irradiance \+= getHemisphereLightIrradiance\([^;]*;/, '').replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mix(smoothstep(0., .6, vSun), 1., uMoved);'))
       .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', '').replace('radiance += iblRadiance;', 'radiance += iblRadiance * smoothstep(0., .3, max(vBake.g * uDay.g, vLamp.g * uNight));')); };
   for (const m of Object.values(M)) { m.onBeforeCompile = bake; m.customProgramCacheKey = () => 'house'; }
+  M.white.onBeforeCompile = sh => { bake(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = position; vFace = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vFace;').replace('#include <color_fragment>', `#include <color_fragment>
+      if (abs(vFace.y) < .5) { if (abs(vFace.x) > .5) diffuseColor.rgb *= vec3(.83, .81, .76);
+        if (vAt.y > 1.38 && vAt.y < 1.8) diffuseColor.rgb *= .42; else if (vAt.y > 13.28 && vAt.y < 13.5) diffuseColor.rgb *= .68; }`); };
+  M.white.customProgramCacheKey = () => 'house-wall';
 
   /* the house in one size (see plan in house.js), with its stored or freshly worked out light */
   const make = (cfg, { H, sets }, light, lamps) => { const here = new T.Group(), above = new T.Group(); const doors = H.doors.map(d => { const g = new T.Group(); g.position.set(...d.pivot); (d.roof ? above : here).add(g); return { ...d, g, now: 0, sign: d.side * (d.alongX ? -d.turn : d.turn) }; }); let at = 0;
@@ -41,6 +47,12 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
     g.setAttribute('position', new T.Float32BufferAttribute(s.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(s.nrm, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(s.uv, 2)); g.setAttribute('shade', new T.Float32BufferAttribute(s.shade, 1));
     g.setAttribute('bake', new T.BufferAttribute(light.slice(at * 4, (at + n) * 4), 4, true)); g.setAttribute('night', new T.BufferAttribute(lamps.slice(at * 4, (at + n) * 4), 4, true)); at += n; g.setIndex(s.idx); const m = new T.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !['glass', 'skyglass', 'milk', 'lamp', 'brass', 'warm'].includes(name.replace('^', '')) && !mat.transparent; m.raycast = () => {};
     if (mat.transparent) m.renderOrder = 2; if (door) { g.translate(...doors[door].pivot.map(x => -x)); doors[door].g.add(m); } else (top ? above : here).add(m); }
+  /* skylight sashes: hinged on their left edge, lit like open air (bake 180), so they follow the time of day */
+  const lit = g => { const n = g.attributes.position.count, b = new Uint8Array(n * 4).fill(180); for (let i = 3; i < n * 4; i += 4) b[i] = 255; g.setAttribute('bake', new T.BufferAttribute(b, 4, true)); g.setAttribute('night', new T.BufferAttribute(new Uint8Array(n * 4), 4, true)); g.setAttribute('shade', new T.BufferAttribute(new Float32Array(n).fill(1), 1)); return g; };
+  const lids = (H.lids || []).map(l => { const g = new T.Group(), w = l.x1 - l.x0, d = l.z1 - l.z0; g.position.set(l.x0, l.y, l.z0);
+    const add = (mat, x, y, z, a, b, c) => { const m = new T.Mesh(lit(new T.BoxGeometry(a, b, c)), M[mat]); m.position.set(x, y, z); m.raycast = () => {}; m.castShadow = false; if (M[mat].transparent) m.renderOrder = 2; g.add(m); };
+    add('skyglass', w / 2, .08, d / 2, w - .2, .06, d - .2); for (const z of [.07, d - .07]) add('iron', w / 2, .08, z, w, .16, .14); for (const x of [.07, w - .07]) add('iron', x, .08, d / 2, .14, .16, d - .28);
+    above.add(g); return { g, now: 0 }; });
   if (at * 4 !== light.length) { const m = `the light does not fit the house: ${at * 4} ${light.length}`; if (H.bakedNow) throw new Error(m); console.error(m + ': run bake.mjs again'); }
 
   /* how light it is at a place in the house, from the stored light on the floors: 1 = open air */
@@ -48,7 +60,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   const probe = (x, y, z) => { if (!parent.visible) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
   const drop = () => { for (const g of [here, above]) { g.traverse(m => m.geometry?.dispose()); g.removeFromParent(); } };
   parent.add(here); roof.add(above);      // last: until here nothing of the new house is on the screen
-  return { H, doors, probe, drop, ...plan(cfg), on: () => here.visible }; };
+  return { H, doors, lids, probe, drop, ...plan(cfg), on: () => here.visible }; };
   const key = c => `${c.L}_${c.R}_${c.B}_${c.C}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
   const first = make(START, houseMeshes(T, false, START), lightOne, nightOne);
   let wanted = 0, shown = key(START);

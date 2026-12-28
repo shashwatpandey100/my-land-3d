@@ -563,7 +563,9 @@ function hideBlocked() {                 // at eye level, hide labels that are b
 }
 /* doors swing open when you come near and close behind you */
 function swing(dt) { let moving = false; for (const d of rooms.now.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < (d.wide ? 7.5 : 5.2) && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
-    d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
+    d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; }
+  const open = $('#sO').checked ? .55 : 0; for (const l of rooms.now.lids) { if (l.now === open) continue; l.now += (open - l.now) * (1 - Math.exp(-4 * dt)); if (Math.abs(open - l.now) < .004) l.now = open; l.g.rotation.z = l.now; moving = true; } return moving; }
+$('#sO').onchange = () => draw();
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || y < 1 || y > 13.5) return 1.02;
   const { X0: a, X1: b, OV, ZF, PO } = rooms.now; return (x > a + .45 && x < b - .45 && z > ZF + .45 && z < 98.8) || (x > -4 && x < 12.3 && z >= 98.8) ? INDOOR : (x > a - .05 && x < b + .05 && z > PO && z <= ZF + .45) || (x > a - OV && x <= a + .45 && z > ZF - .75 && z < 77.8) ? 1.12 : 1.02; };

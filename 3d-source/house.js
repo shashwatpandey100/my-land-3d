@@ -28,7 +28,7 @@ export const ALBEDO = { white: [.84, .835, .82], roofwhite: [.8, .8, .78], teak:
 
 export function buildHouse(T, cfg = START) {
   const { X0, X1, XI, OV, HR, W, MID, D, E, ZF, PO, SW, SX, hall, B: balcony, R: gap, C: covered } = plan(cfg), XB = X0 - OV, Z0 = ZF, ZI = ZF + .75, ZR = ZF - .75;      // XI = inner side of the wall towards the lane, XB = edge of the balcony, ZI = inner side of the front wall, ZR = where the roof over the verandah meets the one over the house
-  const panels = [], boxes = [], solids = [], loose = [], doors = [], lathes = [], tris = [], lamps = [], dots = [];      // dots: where the tiled floor gets its brass dots
+  const panels = [], boxes = [], solids = [], loose = [], doors = [], lathes = [], tris = [], lamps = [], dots = [], lids = [];      // dots: where the tiled floor gets its brass dots
   const BZ = covered ? 77 : 98.75, BACK = 96;      // BZ = end of the balcony; BACK = where the high roof over the courtyard ends, behind it a flat strip at the height of the terrace
   const SKY = skylights(cfg);      // x0, x1, z0, z1 of every glass in the roof
   const isRoof = o => o.roof ? 1 : 0;
@@ -199,6 +199,12 @@ export function buildHouse(T, cfg = START) {
   /* low white wall round the roof, an open iron railing towards Monu so the light comes in; open where the bridge and the balcony meet it */
   guard(X0, ZR - .05, X1, ZR + .35); rail(X1 - .2, ZR + .35, X1 - .2, Z1 - .4); guard(12.25, Z1 - .4, X1, Z1); if (covered) { if (!balcony) guard(X0, ZR + .35, X0 + .4, 77); } else { if (balcony) guard(-4.4, 98.85, XB, 99.25); else { guard(X0, ZR + .35, X0 + .4, 98.75); guard(-4.4, 98.85, Math.min(X0, 11.8), 99.25); } guard(-4.4, 99.25, -4, S1 + .3); } guard(-4, 108.35, 12.2, 108.75); guard(balcony && XB > 9 ? 12.05 : 11.8, Z1 - .4, 12.25, 108.35);
 
+  /* a skylight: a white kerb, a black rim, and sashes on top that swing open (drawn in rooms3d.js, so they can move) */
+  const kerb = (x0, x1, z0, z1, top) => { const y = top + .8;
+    for (const [a, c, b, e] of [[x0 - .25, z0 - .25, x1 + .25, z0], [x0 - .25, z1, x1 + .25, z1 + .25], [x0 - .25, z0, x0, z1], [x1, z0, x1 + .25, z1]]) block('white', a, top, c, b, y, e, up);
+    const n = Math.max(1, Math.round((z1 - z0) / 6)), d = (z1 - z0) / n; for (let i = 0; i < n; i++) lids.push({ x0, x1, z0: z0 + i * d, z1: z0 + (i + 1) * d, y });
+    solids.push({ x0, y0: top - .5, z0, x1, y1: y + 6, z1, roof: 1, pane: 1 }); };      // nobody walks on it
+
   /* ----- glass over the stairs: one big sheet from Golu's wall to the dining roof, black steel with teak slats under it, so the sun draws stripes on the
      brick. It rests on the two high walls and the dining roof, so no post stands in the courtyard; the rest of the courtyard has no roof ----- */
   const gx = covered ? -4.5 : -4.3, ge = covered ? gx : gx + .12, gz = 98.9, k = { ...up, detail: 1, grain: 0 };
@@ -209,21 +215,17 @@ export function buildHouse(T, cfg = START) {
   else { block('white', gx, HIGH - .5, 98.78, gx + .25, HIGH, 108.8, up); block('plinth', gx - .06, HIGH, 98.78, gx + .31, HIGH + .16, 108.69, { ...up, free: 1, thin: 1, coarse: 3 }); }
 
   /* ----- the glass in the roof: single sheets in a low black steel rim, and they carry your weight ----- */
-  for (const [x0, x1, z0, z1] of SKY) { const q = { ...up, grain: 0 };
-    trim('skyglass', x0, RT - .05, z0, x1, RT + .02, z1, q);
-    for (const [a, c, b, e] of [[x0 - .12, z0 - .12, x1 + .12, z0], [x0 - .12, z1, x1 + .12, z1 + .12], [x0 - .12, z0, x0, z1], [x1, z0, x1 + .12, z1]]) trim('iron', a, RT - .02, c, b, RT + .14, e, q);
-    solids.push({ x0, y0: CE, z0, x1, y1: RT, z1, roof: 1 }); }
+  for (const [x0, x1, z0, z1] of SKY) kerb(x0, x1, z0, z1, RT);
 
   /* ----- roof over the back courtyard (a tick): a plain white box on our own walls, as high as the glass over the stairs. Three skylights, and one
      long window high up on each side, every one a single clear sheet in a thin black frame ----- */
   if (covered) { const T0 = HIGH - .5, XW = -18.5, XS = -4.5, sw = 5, sg = (X0 + 17.75 - 3 * sw) / 4, q = { ...up, grain: 0 }, Y0 = 17.4, Y1 = 21.4;
     const holes = [0, 1, 2].map(i => -17.75 + sg + i * (sw + sg)).map(x => [x, x + sw, 80, BACK - 2]);
     panel('white', 1, [XW, T0, 77], [X0 + .4, HIGH, BACK + .25], holes, { ...up, top: 'roofwhite' }); panel('white', 1, [XW, T0, BACK + .25], [XS + .25, HIGH, 98.78], [], { ...up, top: 'roofwhite' });
-    for (const [x0, x1, z0, z1] of holes) { trim('skyglass', x0, HIGH - .06, z0, x1, HIGH + .02, z1, q); for (const [a, c, b, e] of [[x0 - .12, z0 - .12, x1 + .12, z0], [x0 - .12, z1, x1 + .12, z1 + .12], [x0 - .12, z0, x0, z1], [x1, z0, x1 + .12, z1]]) trim('iron', a, HIGH, c, b, HIGH + .14, e, q);
-      solids.push({ x0, y0: T0, z0, x1, y1: HIGH, z1, roof: 1 }); }
+    for (const [x0, x1, z0, z1] of holes) kerb(x0, x1, z0, z1, HIGH);
     /* a wall from y0 up to the roof with one window [s, e]; ax = 2: it runs along x, ax = 0: along z */
     const high = (ax, at, th, a0, a1, y0, win, more = []) => { const lo = [0, y0, 0], hi = [0, T0, 0], u = ax ? 0 : 2; lo[ax] = at; hi[ax] = at + th; lo[u] = a0; hi[u] = a1; panel('white', ax, lo, hi, [...(win ? [[...win, Y0, Y1]] : []), ...more], up);
-      if (win) { const [s, e] = win, m = at + th / 2, p = (mat, a, b, y, Y, k) => ax ? trim(mat, a, y, m - k, b, Y, m + k, q) : trim(mat, m - k, y, a, m + k, Y, b, q); p('glass', s + .1, e - .1, Y0 + .1, Y1 - .1, .02); p('iron', s, e, Y0, Y0 + .1, .08); p('iron', s, e, Y1 - .1, Y1, .08); p('iron', s, s + .1, Y0 + .1, Y1 - .1, .08); p('iron', e - .1, e, Y0 + .1, Y1 - .1, .08); } };
+      if (win) { const [s, e] = win, m = at + th / 2, p = (mat, a, b, y, Y, k) => ax ? trim(mat, a, y, m - k, b, Y, m + k, q) : trim(mat, m - k, y, a, m + k, Y, b, q); p('skyglass', s + .1, e - .1, Y0 + .1, Y1 - .1, .02); p('iron', s, e, Y0, Y0 + .1, .08); p('iron', s, e, Y1 - .1, Y1, .08); p('iron', s, s + .1, Y0 + .1, Y1 - .1, .08); p('iron', e - .1, e, Y0 + .1, Y1 - .1, .08); } };
     high(0, XW, .75, YARD, 98.3, 15, [80, BACK - 2]);                              // Golu's side
     high(2, 77, .75, XW, .75, 15, [-16, -1.5]);                                    // front, over the wall behind Nikhil's house
     high(2, 77, .75, .75, X0, CE);                                                 // over the big gate; the balcony stops against it
@@ -247,5 +249,5 @@ export function buildHouse(T, cfg = START) {
   const env = [[0, 34.3, .75, 77, 12.85], [38.25, 34, 39, 99.25, 7], [12.25, 99.25, 13, 108.75, 15], [13, 99.25, 39, 100, 15], [-20, 36, -.3, 76.5, 12.5], [14, 101, 45, 130, 12], [-45, 78, -19, 112, 12]];
   const ground = [[-60, -60, 90, 0, 'land'], [13.4, 0, 39, 33, 'land'], [.75, 0, 2.9, 33, 'land'], ...(E < 13 ? [[E + .3, 23, 13.4, 33, 'land']] : []), [E + .3, 33, 38.25, PO, 'land'], ...(X1 > 38.2 ? [] : [[X1, PO, 38.25, ZF, 'land'], [X1, ZF, 38.25, 99.25, 'pave']]), [39, 0, 90, 99, 'land']];
   const cast = [...env.map(([x0, z0, x1, z1, h, mat = 'outside']) => ({ lo: [x0, 0, z0], hi: [x1, h, z1], mat })), ...ground.map(([x0, z0, x1, z1, mat]) => ({ lo: [x0, -1, z0], hi: [x1, .02, z1], mat, flat: 1 }))];
-  return { panels, boxes, solids, loose, doors, lathes, lamps, cast, tris, dots, UV };
+  return { panels, boxes, solids, loose, doors, lathes, lamps, cast, tris, dots, UV, lids };
 }
