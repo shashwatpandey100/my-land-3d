@@ -1,6 +1,7 @@
+import { RT, CE, HIGH } from './house.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeDaytime } from './daytime.js'; import { nightLights } from './nightlights.js'; import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
+import { makeDaytime } from './daytime.js'; import { nightLights } from './nightlights.js'; import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js'; import { makeRain } from './rain.js';
 import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL, G, START as SIZE, plan, rooms as measure } from './house.js';
 import { join, squares, twoShadows, sharpness } from './fast.js'; import TABLE from './light-table.json'; import { daylight } from './daylight.js'; import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
@@ -602,6 +603,8 @@ let seen = 0; function frame(now) {
   const f = new T.Vector3().setFromMatrixColumn(cam.matrix, 0), r = [f.x, f.z], fw = [f.z, -f.x];
   $('#needle').style.transform = `rotate(${Math.atan2(N[0] * r[0] + N[1] * r[1], N[0] * fw[0] + N[1] * fw[1])}rad)`;
   day?.follow(cam);
+  if (rain.on) { const at = look ? cam.position : ctl.target, h = rooms.now, roofs = []; if (mine.visible && roof.visible) { roofs.push([h.X0, h.X1, h.PO, 99.25, RT], [h.X0 - h.OV, h.X0, h.ZF - .75, rooms.size.C ? 77 : 98.75, CE]); roofs.push(rooms.size.C ? [-18.5, h.X0, 77, 109.5, HIGH] : [-18.5, -4.5, 98.9, 108.7, HIGH], [h.X0, 12.25, 98.75, 109.5, RT]); }
+    rain.move(now / 1000, at.x, at.z, roofs, scene.fog.color); draw(); }
   if (calmly) sharp.still(); else sharp.moving(now - seen); calmly = false; seen = now;
   shadows(stale, man.body.visible); stale = !!pending;
   renderer.render(scene, cam); if (!pending && !mirrored) mirror(); document.body.dataset.ready = pending ? '' : 'yes';
@@ -615,5 +618,8 @@ const joined = join(T, [world, trees, monuNow, monuLater, shed, grey]);
 for (const g of [world, trees, shed, monuNow]) g.traverse(m => { if (m.isMesh && !m.material.transparent) m.renderOrder = m.isInstancedMesh ? 2 : [M.paddy, M.soil, M.village, M.myLand].includes(m.material) ? 3 : 1; });
 /* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */
 day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(SIZE, mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
+const rain = makeRain(scene, matchMedia('(pointer: coarse)').matches ? 4000 : 9000);
+const pour = on => { rain.set(on); $('#rain').checked = on; try { localStorage.setItem('rain', on ? '1' : ''); } catch {} day.rain(on); };
+$('#rain').onchange = e => pour(e.target.checked); try { if (localStorage.getItem('rain')) pour(true); } catch {}
 addEventListener('resize', size); size(); go('corner', true);
 window.__go = k => go(k, true);
