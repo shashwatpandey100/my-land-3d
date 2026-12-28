@@ -89,7 +89,7 @@ export function buildHouse(T, cfg = START) {
     const hinge = o.hinge ?? 0, side = o.into ?? 1; doors.push({ alongX, at: hinge ? b : a, turn: hinge ? -1 : 1, mid: side > 0 ? t1 - .1 : t0 + .1, side, y: lo, leaf, L, cx: alongX ? (a + b) / 2 : mid, cz: alongX ? mid : (a + b) / 2 }); }
 
 
-  const guard = (x0, z0, x1, z1, b = RT, y = b + 3) => { block('white', x0, b, z0, x1, y, z1, up); trim('frame', x0 - .06, y, z0 - .06, x1 + .06, y + .12, z1 + .06, up); solids.push({ x0, y0: b, z0, x1, y1: b + 6.5, z1, roof: 1 }); };      // nobody can jump off the roof
+  const guard = (x0, z0, x1, z1, b = RT, y = b + 3) => { block('white', x0, b, z0, x1, y, z1, up); trim('frame', x0 - .06, y, z0 - .06, x1 + .06, y + .12, z1 + .06, up); solids.push({ x0, y0: b, z0, x1, y1: y + .12, z1, roof: 1 }); };      // as tall as it looks: you can jump over it
   const lip = (x0, z0, x1, z1, y0, y1) => { const h = y1 - y0; for (const [k, a, b] of [[0, 0, .62], [.1, .62, 1]]) { const f = (x, z, X, Z) => block('white', x, y0 + a * h, z, X, y0 + b * h, Z, { ...up, thin: 1, free: 1 }); const alongX = x1 - x0 > z1 - z0; alongX ? f(x0 - k, z0 - k, x1 + k, z1 + k) : f(x0 - k, z0, x1 + k, z1); } };
 
   /* ----- ground: dark slabs from the road through the lane into the courtyard, a strip of pebbles along Nikhil's wall ----- */
@@ -194,7 +194,7 @@ export function buildHouse(T, cfg = START) {
   /* level railing on the bridge and along the balcony */
   const rail = (x0, z0, x1, z1) => { const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0, q = { ...up, grain: 0 }, n = Math.round(L / .36), m = Math.max(1, Math.round(L / 5)); for (let i = 1; i < n; i++) { const t = L * i / n, x = ax ? x0 + t : x0, z = ax ? z0 : z0 + t; trim('iron', x - .024, RT + .1, z - .024, x + .024, RT + H - .05, z + .024, q); }
     for (let i = 0; i <= m; i++) { const t = L * i / m, x = ax ? x0 + t : x0, z = ax ? z0 : z0 + t; trim('iron', x - .065, RT, z - .065, x + .065, RT + H, z + .065, q); } const w = .09; ax ? trim('teak', x0, RT + H, z0 - w, x1, RT + H + .12, z0 + w, up) : trim('teak', x0 - w, RT + H, z0, x0 + w, RT + H + .12, z1, up);
-    stop(Math.min(x0, x1) - .1, RT - .4, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, RT + 6.5, Math.max(z0, z1) + .1, 1); };
+    stop(Math.min(x0, x1) - .1, RT - .4, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, RT + H + .12, Math.max(z0, z1) + .1, 1); };
   rail(-5.2, S1 + .2, covered ? -4.5 : -4.4, S1 + .2); if (balcony) { const x = XB + .15; rail(x, ZR + .15, x, covered ? 76.9 : 98.55); rail(x, ZR + .15, X0, ZR + .15); }
   /* low white wall round the roof, an open iron railing towards Monu so the light comes in; open where the bridge and the balcony meet it */
   guard(X0, ZR - .05, X1, ZR + .35); rail(X1 - .2, ZR + .35, X1 - .2, Z1 - .4); guard(12.25, Z1 - .4, X1, Z1); if (covered) { if (!balcony) guard(X0, ZR + .35, X0 + .4, 77); } else { if (balcony) guard(-4.4, 98.85, XB, 99.25); else { guard(X0, ZR + .35, X0 + .4, 98.75); guard(-4.4, 98.85, Math.min(X0, 11.8), 99.25); } guard(-4.4, 99.25, -4, S1 + .3); } guard(-4, 108.35, 12.2, 108.75); guard(balcony && XB > 9 ? 12.05 : 11.8, Z1 - .4, 12.25, 108.35);
