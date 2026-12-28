@@ -202,7 +202,7 @@ export function buildHouse(T, cfg = START) {
   /* ----- glass over the stairs: one big sheet from Golu's wall to the dining roof, black steel with teak slats under it, so the sun draws stripes on the
      brick. It rests on the two high walls and the dining roof, so no post stands in the courtyard; the rest of the courtyard has no roof ----- */
   const gx = covered ? -4.5 : -4.3, ge = covered ? gx : gx + .12, gz = 98.9, k = { ...up, detail: 1, grain: 0 };
-  trim('glass', -17.7, HIGH - .06, gz, gx, HIGH, 108.7, { ...up, grain: 0 }); for (let i = 1; i < 15; i++) { const x = -17.7 + (gx + 17.7) * i / 15; block('teak', x - .07, HIGH - .62, gz, x + .07, HIGH - .08, 108.7, { ...up, detail: 1, grain: 1, free: 1 }); }
+  trim('skyglass', -17.7, HIGH - .06, gz, gx, HIGH, 108.7, { ...up, grain: 0 }); for (let i = 1; i < 15; i++) { const x = -17.7 + (gx + 17.7) * i / 15; block('teak', x - .07, HIGH - .62, gz, x + .07, HIGH - .08, 108.7, { ...up, detail: 1, grain: 1, free: 1 }); }
   /* with the roof over the courtyard the glass lies on the white wall beside the stairs; without it a steel beam and a post carry that side */
   for (const [a, c, b, e] of [[-17.75, gz - .12, ge, gz + .12], ...(covered ? [] : [[gx - .12, gz + .12, gx + .12, 108.75]]), [-17.75, 103.7, covered ? gx : gx - .12, 103.9]]) block('iron', a, HIGH - .85, c, b, c === 103.7 ? HIGH - .62 : HIGH + .04, e, { ...k, free: 1 });
   if (!covered) block('iron', gx - .12, RT + 3.12, gz + .1, gx + .12, HIGH - .85, gz + .34, k);
