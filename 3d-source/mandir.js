@@ -4,13 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export const MANDIR = { x: 32.9, z: 5.7 };
 export function buildMandir({ T, paint, plain, parent, block }) {
-  const parts = new Map(), at = new T.Matrix4(), add = (m, g, x = 0, y = 0, z = 0, ry = 0) => { g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(at.makeRotationY(ry).setPosition(x, y, z)); lower(g); parts.has(m) ? parts.get(m).push(g) : parts.set(m, [g]); };
-  /* drawn 14 ft tall and then pressed down to the height of the wall round it (8 ft with the kalash); width and length stay.
-     [drawn height, built height] of the floor, the pillar tops, the foot of the beam and the tip. What stands inside keeps nearly its own shape. */
-  const KNOTS = [[0, 0], [1.67, 1.35], [6.15, 3.9], [8.25, 5.2], [14, 8]]; let inside = false;
-  const Y = y => { let i = 1; while (i < KNOTS.length - 1 && y > KNOTS[i][0]) i++; const [a, c] = KNOTS[i - 1], [b, d] = KNOTS[i]; return c + (y - a) * (d - c) / (b - a); };
-  const lower = g => { const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = inside ? .8 : (Y(y + .01) - Y(y - .01)) / .02; p.setY(i, inside ? Y(1.67) + (y - 1.67) * k : Y(y));
-      if (n) { const u = n.getX(i), v = n.getY(i) / k, w = n.getZ(i), l = Math.hypot(u, v, w) || 1; n.setXYZ(i, u / l, v / l, w / l); } } };
+  const parts = new Map(), at = new T.Matrix4(), add = (m, g, x = 0, y = 0, z = 0, ry = 0) => { g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(at.makeRotationY(ry).setPosition(x, y, z)); parts.has(m) ? parts.get(m).push(g) : parts.set(m, [g]); };
   const box = (m, x0, y0, z0, x1, y1, z1, ry = 0) => { const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv, [a, b] = m.userData.size; [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]].forEach(([p, q], f) => { for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * p / a, uv.getY(i) * q / b); });
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); add(m, g, 0, 0, 0, ry); };
   const all4 = fn => { for (let i = 0; i < 4; i++) fn(i * Math.PI / 2); };
@@ -59,18 +53,17 @@ export function buildMandir({ T, paint, plain, parent, block }) {
   box(marble, -.48, y, -.48, .48, y + .12, .48); turn(marble, [[.42, 0], [.3, .12], [.24, .2], [.5, .36, .14], [.54, .48, .14], [.46, .6, .14], [.22, .7], [.2, .78], [.34, .92], [.37, 1.08], [.29, 1.26], [.14, 1.36], [.2, 1.44], [.2, 1.5], [.1, 1.58], [.12, 1.74], [.05, 1.98], [0, 2.1]], 0, y + .12, 0, 40, 16);
   /* ----- inside: a low marble rim, the Shivling on its black stone base, its spout to the north, pots, lamps, a bell in the front arch ----- */
   all4(a => { if (a) box(marble, -1.75, F, 1.4, 1.75, F + .32, 1.75, a); }); for (const q of [-1, 1]) box(marble, Math.min(q * .75, q * 1.75), F, 1.4, Math.max(q * .75, q * 1.75), F + .32, 1.75);
-  inside = true; turn(black, [[.62, 0], [.62, .1], [.5, .18], [.34, .34], [.34, .44], [.72, .6], [1, .66], [1.02, .8], [.93, .84], [.86, .76], [.5, .76], [.44, .8], [.44, 1.75], [.41, 1.95], [.31, 2.12], [.16, 2.21], [0, 2.24]], 0, F, 0, 40);
+  turn(black, [[.62, 0], [.62, .1], [.5, .18], [.34, .34], [.34, .44], [.72, .6], [1, .66], [1.02, .8], [.93, .84], [.86, .76], [.5, .76], [.44, .8], [.44, 1.75], [.41, 1.95], [.31, 2.12], [.16, 2.21], [0, 2.24]], 0, F, 0, 40);
   { const n = new T.Group(), a = Math.atan2(-.559, -.829); const g = new T.BoxGeometry(.42, .16, .75); g.translate(0, F + .73, 1.2); add(black, g, 0, 0, 0, a); n.clear(); }
   { const g = new T.TorusGeometry(.47, .07, 8, 30); g.rotateX(Math.PI / 2); add(orange, g, 0, F + 1.35, 0); }
   const pot = (m, x, z, k, h = F) => turn(m, [[.1, 0], [.2, .06], [.25, .18], [.21, .3], [.12, .36], [.17, .43], [.15, .43], [.1, .37], [0, .37]].map(([u, v]) => [u * k, v * k]), x, h, z, 20); pot(copper, -2, 2.55, 1.1); pot(steel, -1.45, 2.75, 1); pot(brass, -1, 2.5, .9); pot(copper, 2.1, 2.6, 1);
   for (const [x, z, h] of [[-1.55, 1.58, F + .32], [1.55, 1.58, F + .32], [-1.9, 4.1, 1.4], [1.9, 4.1, 1.4]]) { turn(clay, [[.05, 0], [.14, .07], [.13, .08], [0, .05]], x, h, z, 14); const g = new T.ConeGeometry(.035, .14, 8); add(flame, g, x, h + .13, z); }
-  inside = false;
   { const yb = TOPC + RISE - .75, z = C; turn(brass, [[.02, .42], [.08, .4], [.13, .3], [.15, .12], [.22, 0], [.2, 0], [0, .1]], 0, yb, z, 24); box(brass, -.015, yb + .4, z - .015, .015, TOPC + RISE + .15, z + .015); box(brass, -.02, yb - .1, z - .02, .02, yb + .12, z + .02); }
 
   const here = new T.Group(); here.position.set(MANDIR.x, 0, MANDIR.z); here.name = 'mandir'; parent.add(here);
   for (const [m, list] of parts) { const mesh = new T.Mesh(mergeGeometries(list), m); mesh.castShadow = m !== flame; mesh.receiveShadow = true; here.add(mesh); }
   /* what you bump into or step on */
-  const b = (x0, z0, x1, z1, h) => block(MANDIR.x + x0, MANDIR.z + z0, MANDIR.x + x1, MANDIR.z + z1, Y(h)); b(-4.42, -4.42, 4.42, 5.07, F1); b(-2.7, 5.07, 2.7, 6.15, .55); b(-3.45, -3.45, 3.45, 3.45, F); b(-2.2, 3.45, 2.2, 4.55, 1.4); b(-1.75, -1.75, 1.75, 1.75, F + 2.2);
+  const b = (x0, z0, x1, z1, h) => block(MANDIR.x + x0, MANDIR.z + z0, MANDIR.x + x1, MANDIR.z + z1, h); b(-4.42, -4.42, 4.42, 5.07, F1); b(-2.7, 5.07, 2.7, 6.15, .55); b(-3.45, -3.45, 3.45, 3.45, F); b(-2.2, 3.45, 2.2, 4.55, 1.4); b(-1.75, -1.75, 1.75, 1.75, F + 2.2);
   for (const x of [-C, C]) for (const z of [-C, C]) b(x - .47, z - .47, x + .47, z + .47, B0);
   return here;
 }
