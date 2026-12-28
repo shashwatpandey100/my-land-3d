@@ -566,11 +566,11 @@ function hideBlocked() {                 // at eye level, hide labels that are b
 /* doors swing open when you come near and close behind you */
 function swing(dt) { let moving = false; for (const d of rooms.now.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < (d.wide ? 7.5 : 5.2) && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; }
-  rooms.now.lids.forEach((l, i) => { const want = opened.has(i) ? .55 : 0; if (l.now === want) return; l.now += (want - l.now) * (1 - Math.exp(-4 * dt)); if (Math.abs(want - l.now) < .004) l.now = want; l.g.rotation.z = l.now; moving = true; });
+  rooms.now.lids.forEach((l, i) => { const want = opened.has(i) ? .55 : 0; if (l.now === want) return; l.now += (want - l.now) * (1 - Math.exp(-4 * dt)); if (Math.abs(want - l.now) < .004) l.now = want; l.set(l.now); moving = true; });
   return moving; }
 /* skylights: each sash opens on its own, with E (or the button on the screen) when standing under or beside it, or by clicking on it; what is open is remembered in this browser */
-let opened = new Set(); try { opened = new Set(JSON.parse(localStorage.getItem('skylights') || '[]')); } catch {}
-const flip = i => { opened.has(i) ? opened.delete(i) : opened.add(i); try { localStorage.setItem('skylights', JSON.stringify([...opened])); } catch {} draw(); };
+let opened = new Set(); try { opened = new Set(JSON.parse(localStorage.getItem('skylights-open') || '[]')); } catch {}
+const flip = i => { opened.has(i) ? opened.delete(i) : opened.add(i); try { localStorage.setItem('skylights-open', JSON.stringify([...opened])); } catch {} draw(); };
 const beside = () => { let best = -1, near = 1e9; if (look && !fly && mine.visible && roof.visible) rooms.now.lids.forEach((l, i) => { if (me.feet > l.y + 1) return; const d = Math.hypot(me.x - Math.max(l.x0, Math.min(l.x1, me.x)), me.z - Math.max(l.z0, Math.min(l.z1, me.z))) + (l.y - me.feet) * .02; if (d < (l.y > 20 ? 11 : 5) && d < near) { near = d; best = i; } }); return best; };
 const useHint = () => { const i = beside(), b = $('#use'); b.hidden = i < 0; if (!b.hidden) b.textContent = (opened.has(i) ? 'Close' : 'Open') + ' skylight (E)'; };
 $('#use').onclick = e => { const i = beside(); if (i >= 0) flip(i); e.currentTarget.blur(); };

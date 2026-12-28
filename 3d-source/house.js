@@ -202,7 +202,7 @@ export function buildHouse(T, cfg = START) {
   /* a skylight: a white kerb, a black rim, and sashes on top that swing open (drawn in rooms3d.js, so they can move) */
   const kerb = (x0, x1, z0, z1, top) => { const y = top + .8;
     for (const [a, c, b, e] of [[x0 - .25, z0 - .25, x1 + .25, z0], [x0 - .25, z1, x1 + .25, z1 + .25], [x0 - .25, z0, x0, z1], [x1, z0, x1 + .25, z1]]) block('white', a, top, c, b, y, e, up);
-    const n = Math.max(1, Math.round((z1 - z0) / 6)), d = (z1 - z0) / n; for (let i = 0; i < n; i++) lids.push({ x0, x1, z0: z0 + i * d, z1: z0 + (i + 1) * d, y });
+    lids.push({ x0, x1, z0, z1, y, bars: Math.max(1, Math.round((z1 - z0) / 6)) });      // one sash for the whole skylight, with glazing bars across it
     solids.push({ x0, y0: top - .5, z0, x1, y1: y + 6, z1, roof: 1, pane: 1 }); };      // nobody walks on it
 
   /* ----- glass over the stairs: one big sheet from Golu's wall to the dining roof, black steel with teak slats under it, so the sun draws stripes on the

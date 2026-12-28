@@ -51,8 +51,13 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   const lit = g => { const n = g.attributes.position.count, b = new Uint8Array(n * 4).fill(180); for (let i = 3; i < n * 4; i += 4) b[i] = 255; g.setAttribute('bake', new T.BufferAttribute(b, 4, true)); g.setAttribute('night', new T.BufferAttribute(new Uint8Array(n * 4), 4, true)); g.setAttribute('shade', new T.BufferAttribute(new Float32Array(n).fill(1), 1)); return g; };
   const lids = (H.lids || []).map(l => { const g = new T.Group(), w = l.x1 - l.x0, d = l.z1 - l.z0; g.position.set(l.x0, l.y, l.z0);
     const add = (mat, x, y, z, a, b, c) => { const m = new T.Mesh(lit(new T.BoxGeometry(a, b, c)), M[mat]); m.position.set(x, y, z); m.raycast = () => {}; m.castShadow = false; if (M[mat].transparent) m.renderOrder = 2; g.add(m); };
-    add('skyglass', w / 2, .08, d / 2, w - .2, .06, d - .2); for (const z of [.07, d - .07]) add('iron', w / 2, .08, z, w, .16, .14); for (const x of [.07, w - .07]) add('iron', x, .08, d / 2, .14, .16, d - .28);
-    above.add(g); return { ...l, g, now: 0 }; });
+    add('skyglass', w / 2, .08, d / 2, w - .2, .06, d - .2); for (const z of [.07, d - .07]) add('iron', w / 2, .08, z, w, .16, .14); for (const x of [.07, w - .07]) add('iron', x, .08, d / 2, .14, .16, d - .28); for (let k = 1; k < l.bars; k++) add('iron', w / 2, .08, d * k / l.bars, w - .28, .14, .1);
+    above.add(g);
+    /* two support rods (gas struts) that carry the open sash: a steel sleeve on the kerb and a thinner rod out of it */
+    const rods = [.5, d - .5].map(z => { const tube = r => { const m = new T.Mesh(lit(new T.CylinderGeometry(r, r, 1, 8)), M.iron); m.raycast = () => {}; m.castShadow = false; m.visible = false; above.add(m); return m; }; return { z: l.z0 + z, sleeve: tube(.09), rod: tube(.045) }; });
+    const set = a => { g.rotation.z = a; const s = w * .72, bx = l.x0 + s, ex = l.x0 + s * Math.cos(a), ey = l.y + s * Math.sin(a), dx = ex - bx, dy = ey - l.y, L = Math.hypot(dx, dy), turn = Math.atan2(-dx, dy);
+      for (const r of rods) for (const [m, from, to] of [[r.sleeve, 0, .55], [r.rod, .4, 1]]) { m.visible = a > .02; m.scale.y = Math.max(.01, L * (to - from)); m.position.set(bx + dx * (from + to) / 2, l.y + dy * (from + to) / 2, r.z); m.rotation.z = turn; } };
+    return { ...l, g, set, now: 0 }; });
   if (at * 4 !== light.length) { const m = `the light does not fit the house: ${at * 4} ${light.length}`; if (H.bakedNow) throw new Error(m); console.error(m + ': run bake.mjs again'); }
 
   /* how light it is at a place in the house, from the stored light on the floors: 1 = open air */
