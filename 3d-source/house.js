@@ -111,15 +111,16 @@ export function buildHouse(T, cfg = START) {
   const win = (at, w, lo = 2.5, hi = 10, o = { louvre: 1 }) => [at - w / 2, at + w / 2, lo, hi, 'win', o], front = [[MID - D / 2, MID + D / 2, 0, 10, 'main', { louvre: 1 }]];
   { const free = (hall - D) / 2, w = Math.min(4, free - 1.1), o = w < 3.5 ? {} : { louvre: 1 }; if (w >= 1.9) front.push(win(XI + free / 2, w, 2.5, 10, o), win(SX - free / 2, w, 2.5, 10, o)); front.push(win(SX + .5 + SW / 2, Math.min(6, SW - 3.1))); }
   wall(X0, Z0, X1, ZI, front);
-  const small = [6.4, 8.8, { milk: 1 }]; wall(HR, ZI, X1, 98.5, gap >= WIN_GAP ? [win(72.25, 2.6, ...small), win(80.5, 5), win(90, 4.6, 3.8)] : []); wall(X0, 98.5, X1, Z1);
-  const P = LANE, leaf = (a, b, hinge, into = 1) => [a, b, 0, 9, 'door', { into, hinge }];
-  wall(X0, ZI, XI, 98.5, [[P[0][1], P[1][0], 2, 10.6, 'win'], [P[1][1], P[2][0], 0, 10.6, 'main', { louvre: 1 }], [P[2][1], P[3][0], 2, 10.6, 'win'], leaf(85.2, 88.7, 0), [89.8, 95.8, 2.6, 9, 'win']]);
+  const small = [7.6, 10, { milk: 1 }];      // one line for every window and outside door: top 10, sill 2.5 (ventilators 7.6)
+  wall(HR, ZI, X1, 98.5, gap >= WIN_GAP ? [win(72.25, 2.6, ...small), win(80.5, 5), win(90, 4.6, 3.8)] : []); wall(X0, 98.5, X1, Z1);
+  const P = LANE, leaf = (a, b, hinge, top = 9) => [a, b, 0, top, 'door', { into: 1, hinge }];      // outside doors: top 10, like the windows
+  wall(X0, ZI, XI, 98.5, [[P[0][1], P[1][0], 2.5, 10, 'win'], [P[1][1], P[2][0], 0, 10, 'main', { louvre: 1 }], [P[2][1], P[3][0], 2.5, 10, 'win'], leaf(85.2, 88.7, 0, 10), [89.8, 95.8, 2.5, 10, 'win']]);
   for (const [a, b] of P.slice(0, 3)) block('white', X0 - .6, G, a, X0, CE, b);
   /* chajjas: a small slab with a dark drip edge over every window or door that the rain can reach. The others are already under the verandah, the balcony or the courtyard roof */
   { const hood = (alongX, face, out, a, b, top, d = 1.5) => { const y = FL + top + .12, put = (mat, c0, c1, y0, y1) => { const lo = Math.min(face + out * c0, face + out * c1), hi = Math.max(face + out * c0, face + out * c1); alongX ? block(mat, a - .35, y0, lo, b + .35, y1, hi) : block(mat, lo, y0, a - .35, hi, y1, b + .35); }; put('white', 0, d - .1, y, y + .25); put('granite', d - .1, d, y - .06, y + .25); };
-    if (gap >= WIN_GAP) for (const [at, w, top] of [[72.25, 2.6, 8.8], [80.5, 5, 10], [90, 4.6, 10]]) hood(false, X1, 1, at - w / 2, at + w / 2, top, Math.min(1.5, gap - .6));
-    if (!balcony) for (const [a, b] of [[P[0][1], P[1][0]], [P[1][1], P[2][0]], [P[2][1], P[3][0]]]) hood(false, X0, -1, a, b, 10.6);
-    if (!covered) { hood(false, X0, -1, 85.2, 88.7, 9); hood(false, X0, -1, 89.8, 95.8, 9); const c = (X0 - 4.25) / 2; hood(true, 98.5, -1, -3.75, X0 - .5, 9); } }
+    if (gap >= WIN_GAP) for (const [at, w, top] of [[72.25, 2.6], [80.5, 5], [90, 4.6]]) hood(false, X1, 1, at - w / 2, at + w / 2, 10, Math.min(1.5, gap - .6));
+    if (!balcony) for (const [a, b] of [[P[0][1], P[1][0]], [P[1][1], P[2][0]], [P[2][1], P[3][0]]]) hood(false, X0, -1, a, b, 10);
+    if (!covered) { hood(false, X0, -1, 85.2, 88.7, 10); hood(false, X0, -1, 89.8, 95.8, 10); const c = (X0 - 4.25) / 2; hood(true, 98.5, -1, -3.75, X0 - .5, 10); } }
   /* ----- walls between the rooms ----- */
   wall(SX, ZI, SX + .5, 76.5, [leaf(64, 67.5, 0)]); wall(SX + .5, 68, HR, 68.5, [leaf(SX + Math.min(2, SW - 5.2), SX + Math.min(2, SW - 5.2) + 3, 0)]); wall(SX + .5, 76, HR, 76.5);
   wall(XI, 84, SX + .5, 84.5, [leaf(MID - 1.75, MID + 1.75, 0)]); wall(SX, 84.5, SX + .5, 98.5);
@@ -162,7 +163,7 @@ export function buildHouse(T, cfg = START) {
     for (const x of [-1, 0, 1].map(k => (X0 + X1) / 2 + k * Math.min(8, W / 2 - 3))) lamps.push([x, low + .53, PO + 4.35]); }
   /* washroom 1 behind the courtyard, one big room; its front wall runs on in one line with the back wall of the house */
   panel('plinth', 1, [-4.25, 0, 98.5], [X0, B, Z1], [], { top: 'granite' }); panel('plinth', 1, [-4.25, 0, Z1], [12.25, B, 108.75], [], { top: 'granite' }); floor('wash', -3.5, Z1, 12.2, 108.7);
-  { const c = (X0 - 4.25) / 2, side = (X0 + 4.25) / 2 - 1.75, w = Math.min(2.6, side - 1.2); wall(-4.25, 98.5, X0, Z1, [win(c - 1.75 - side / 2, w, ...small), leaf(c - 1.75, c + 1.75, 0), win(c + 1.75 + side / 2, w, ...small)]); }      // door in the middle, a high window on each side
+  { const c = (X0 - 4.25) / 2, side = (X0 + 4.25) / 2 - 1.75, w = Math.min(2.6, side - 1.2); wall(-4.25, 98.5, X0, Z1, [win(c - 1.75 - side / 2, w, ...small), leaf(c - 1.75, c + 1.75, 0, 10), win(c + 1.75 + side / 2, w, ...small)]); }      // door in the middle, a high window on each side
   wall(-4.25, Z1, -3.5, 108.7);
   panel('white', 0, [12.2, B, Z1], [12.25, CE, 108.75], [], { free: 1 }); panel('white', 2, [-4.25, B, 108.7], [12.2, CE, 108.75], [], { free: 1 });
 
