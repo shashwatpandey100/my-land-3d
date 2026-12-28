@@ -208,7 +208,8 @@ export function buildHouse(T, cfg = START) {
     stop(Math.min(x0, x1) - .1, RT - .4, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, RT + H + .12, Math.max(z0, z1) + .1, 1); };
   rail(-5.2, S1 + .2, covered ? -4.5 : -4.4, S1 + .2); if (balcony) { const x = XB + .15; rail(x, ZR + .15, x, covered ? 76.9 : 98.55); rail(x, ZR + .15, X0, ZR + .15); }
   /* low white wall round the roof, an open iron railing towards Monu so the light comes in; open where the bridge and the balcony meet it */
-  guard(X0, ZR - .05, X1, ZR + .35); rail(X1 - .2, ZR + .35, X1 - .2, Z1 - .4); guard(12.25, Z1 - .4, X1, Z1); if (covered) { if (!balcony) guard(X0, ZR + .35, X0 + .4, 77); } else { if (balcony) guard(-4.4, 98.85, XB, 99.25); else { guard(X0, ZR + .35, X0 + .4, 98.75); guard(-4.4, 98.85, Math.min(X0, 11.8), 99.25); } guard(-4.4, 99.25, -4, S1 + .3); } guard(-4, 108.35, 12.2, 108.75); guard(balcony && XB > 9 ? 12.05 : 11.8, Z1 - .4, 12.25, 108.35);
+  rail(X0 + .15, PO - .35, X1 - .2, PO - .35); rail(X1 - .2, PO - .35, X1 - .2, ZR + .35); rail(X0 + .15, PO - .35, X0 + .15, ZR + .15);      // the terrace runs out over the verandah: railing on the outermost edge
+  rail(X1 - .2, ZR + .35, X1 - .2, Z1 - .4); guard(12.25, Z1 - .4, X1, Z1); if (covered) { if (!balcony) guard(X0, ZR + .35, X0 + .4, 77); } else { if (balcony) guard(-4.4, 98.85, XB, 99.25); else { guard(X0, ZR + .35, X0 + .4, 98.75); guard(-4.4, 98.85, Math.min(X0, 11.8), 99.25); } guard(-4.4, 99.25, -4, S1 + .3); } guard(-4, 108.35, 12.2, 108.75); guard(balcony && XB > 9 ? 12.05 : 11.8, Z1 - .4, 12.25, 108.35);
 
   /* a skylight: a white kerb, a black rim, and sashes on top that swing open (drawn in rooms3d.js, so they can move) */
   const kerb = (x0, x1, z0, z1, top) => { const y = top + .8;
