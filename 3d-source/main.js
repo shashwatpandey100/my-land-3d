@@ -522,6 +522,7 @@ const arrive = () => { awake = performance.now(); if (fly) { fly = null; cam.fov
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) { held.clear(); return; }
   if (look && e.code === 'KeyV' && !e.repeat) { person(!third); return; }
+  if (e.code === 'KeyE' && !e.repeat) { const i = beside(); if (i >= 0) flip(i); return; }
   const k = KEYS[e.code]; if (!look || !k || (k === 'jump' && document.activeElement !== document.body)) return;
   e.preventDefault(); if (!e.repeat) { held.add(k); tapped.add(k); if (k !== 'run') arrive(); draw(); }
 });
@@ -543,7 +544,8 @@ canvas.addEventListener('pointermove', e => {
   const k = cam.fov * Math.PI / 180 / innerHeight * 1.7; turnBy((e.clientX - o[0]) * k, (e.clientY - o[1]) * k);
 });
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => fingers.delete(e.pointerId));
-canvas.addEventListener('pointerup', e => { if (look && tap && e.pointerType === 'mouse' && e.button === 0 && !document.pointerLockElement && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 4) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); });
+canvas.addEventListener('pointerup', e => { if (pressed && e.button === 0 && !document.pointerLockElement && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) < 4) { const i = lidAt(e); if (i >= 0) { flip(i); return; } }
+  if (look && tap && e.pointerType === 'mouse' && e.button === 0 && !document.pointerLockElement && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 4) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); });
 canvas.addEventListener('wheel', e => { if (!look) return; e.preventDefault(); arrive(); if (third) zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 30 : 1))) * .0022 * (e.ctrlKey ? 4 : 1))); else stroll(-e.deltaY * (e.deltaMode ? 1 : .03) * (e.ctrlKey ? 5 : 1)); }, { passive: false });
 ctl.addEventListener('change', () => draw());
 
@@ -564,8 +566,17 @@ function hideBlocked() {                 // at eye level, hide labels that are b
 /* doors swing open when you come near and close behind you */
 function swing(dt) { let moving = false; for (const d of rooms.now.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < (d.wide ? 7.5 : 5.2) && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; }
-  const open = $('#sO').checked ? .55 : 0; for (const l of rooms.now.lids) { if (l.now === open) continue; l.now += (open - l.now) * (1 - Math.exp(-4 * dt)); if (Math.abs(open - l.now) < .004) l.now = open; l.g.rotation.z = l.now; moving = true; } return moving; }
-$('#sO').onchange = () => draw();
+  rooms.now.lids.forEach((l, i) => { const want = opened.has(i) ? .55 : 0; if (l.now === want) return; l.now += (want - l.now) * (1 - Math.exp(-4 * dt)); if (Math.abs(want - l.now) < .004) l.now = want; l.g.rotation.z = l.now; moving = true; });
+  return moving; }
+/* skylights: each sash opens on its own, with E (or the button on the screen) when standing under or beside it, or by clicking on it; what is open is remembered in this browser */
+let opened = new Set(); try { opened = new Set(JSON.parse(localStorage.getItem('skylights') || '[]')); } catch {}
+const flip = i => { opened.has(i) ? opened.delete(i) : opened.add(i); try { localStorage.setItem('skylights', JSON.stringify([...opened])); } catch {} draw(); };
+const beside = () => { let best = -1, near = 5; if (look && !fly && mine.visible && roof.visible) rooms.now.lids.forEach((l, i) => { if (me.feet > l.y + 1) return; const d = Math.hypot(me.x - Math.max(l.x0, Math.min(l.x1, me.x)), me.z - Math.max(l.z0, Math.min(l.z1, me.z))) + (l.y - me.feet) * .02; if (d < near) { near = d; best = i; } }); return best; };
+const useHint = () => { const i = beside(), b = $('#use'); b.hidden = i < 0; if (i >= 0) b.textContent = (opened.has(i) ? 'Close' : 'Open') + ' skylight (E)'; };
+$('#use').onclick = e => { const i = beside(); if (i >= 0) flip(i); e.currentTarget.blur(); };
+const lidRay = new T.Raycaster(), lidAt = e => { if (!mine.visible || !roof.visible) return -1; lidRay.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); let best = -1, near = 1e9;
+  rooms.now.lids.forEach((l, i) => { l.g.updateWorldMatrix(true, false); const r = lidRay.ray.clone().applyMatrix4(l.g.matrixWorld.clone().invert()), hit = r.intersectBox(new T.Box3(new T.Vector3(0, -.05, 0), new T.Vector3(l.x1 - l.x0, .25, l.z1 - l.z0)), new T.Vector3()); if (hit) { const d = hit.distanceTo(r.origin); if (d < near) { near = d; best = i; } } }); return best; };
+let pressed = null; canvas.addEventListener('pointerdown', e => { pressed = [e.clientX, e.clientY]; });
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || y < 1 || y > 13.5) return 1.02;
   const { X0: a, X1: b, OV, ZF, PO } = rooms.now; return (x > a + .45 && x < b - .45 && z > ZF + .45 && z < 98.8) || (x > -4 && x < 12.3 && z >= 98.8) ? INDOOR : (x > a - .05 && x < b + .05 && z > PO && z <= ZF + .45) || (x > a - OV && x <= a + .45 && z > ZF - .75 && z < 77.8) ? 1.12 : 1.02; };
@@ -584,6 +595,7 @@ let seen = 0; function frame(now) {
     else if (busy || turn) { stand(); draw(); }
   }
   if (swing(beat)) { stale = true; draw(); }
+  useHint();
   { const want = brightness(); if (Math.abs(want - glow) > .004) { glow = fly || !look ? want : glow + (want - glow) * (1 - Math.exp(-3.2 * beat)); draw(); } else glow = want; renderer.toneMappingExposure = glow; }
   last = now;
   cam.updateMatrixWorld(); thinOut(); hideBlocked(); placeTags();

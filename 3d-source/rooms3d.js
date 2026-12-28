@@ -52,7 +52,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   const lids = (H.lids || []).map(l => { const g = new T.Group(), w = l.x1 - l.x0, d = l.z1 - l.z0; g.position.set(l.x0, l.y, l.z0);
     const add = (mat, x, y, z, a, b, c) => { const m = new T.Mesh(lit(new T.BoxGeometry(a, b, c)), M[mat]); m.position.set(x, y, z); m.raycast = () => {}; m.castShadow = false; if (M[mat].transparent) m.renderOrder = 2; g.add(m); };
     add('skyglass', w / 2, .08, d / 2, w - .2, .06, d - .2); for (const z of [.07, d - .07]) add('iron', w / 2, .08, z, w, .16, .14); for (const x of [.07, w - .07]) add('iron', x, .08, d / 2, .14, .16, d - .28);
-    above.add(g); return { g, now: 0 }; });
+    above.add(g); return { ...l, g, now: 0 }; });
   if (at * 4 !== light.length) { const m = `the light does not fit the house: ${at * 4} ${light.length}`; if (H.bakedNow) throw new Error(m); console.error(m + ': run bake.mjs again'); }
 
   /* how light it is at a place in the house, from the stored light on the floors: 1 = open air */
