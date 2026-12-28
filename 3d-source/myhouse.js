@@ -1,6 +1,6 @@
 /* My house: our own walls on our own land, the house (house.js, rooms3d.js), the white wall round the front garden with the small mandir in it (mandir.js), the stone paths in grass and the car space.
    Feet; road at z = 0, x = 0 is Nikhil's side, x = 39 is Monu's side. Everything goes in one group, so the "My house" tick shows or hides all of it. */
-import { weather } from './homes.js'; import { squares } from './fast.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp'; import { G, TREE, START, plan } from './house.js'; import { MANDIR, buildMandir } from './mandir.js';
+import { weather } from './homes.js'; import { squares } from './fast.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp'; import { G, TREE, START, plan } from './house.js'; import { MANDIR, buildMandir } from './mandir.js'; import { buildGate } from './gate.js';
 
 const T0 = .75, TALL = 15, LOW = 6.78, SIDE = 12.85;          // wall thickness; height beside the neighbours' houses; the wall beside Monu, 7 ft with its top; the wall beside Nikhil, just higher than his house so it hides it
 export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
@@ -107,7 +107,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load, sand
       for (const [p, q] of [[MID - step - .1 - long, MID - step - .1], [MID + step + .1, MID + step + .1 + long]]) if (green && q - p > 1) { bed(p, PO - 1, q, PO - .06, .13, 1.1, 1.8); put(new T.Mesh(new T.BoxGeometry(q - p, .3, .1).toNonIndexed(), kerb), (p + q) / 2, .15, PO - 1.01); }
       many(big, leafMat, leaves.length, n => { const [x, y, z, t, s, u] = leaves[n]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
       potted([...(green ? [[MID + step + .75, PO - 1.85, .1, .62, .85, 'fern'], [MID - step - .75, PO - 1.85, .1, .62, .85, 'fern']] : []), [-3.75, 97.95, G, .42, .9, 'snake'], [X0 - .62, 97, G, .4, .8, 'fern'], ...(green && side > step + 2 ? [[MID - side, 34.6, .1, .5, 1, 'snake'], [MID + side, 34.6, .1, .5, 1, 'snake']] : [])]); }; }
-  const house = parent; buildMandir({ T, paint, plain, parent, block });
+  const house = parent; buildMandir({ T, paint, plain, parent, block }); rooms.gate = buildGate({ T, plain, parent });
 
   /* ---------- everything that moves when the house changes size: the front path, lawns, beds, pots, the paving of the lane beside Monu ---------- */
   const blade = (() => { const P = [], N = []; for (let i = 0; i < 4; i++) { const t = i * 1.6 + .4, dx = Math.cos(t), dz = Math.sin(t), l = .35 + .12 * i; P.push(dx * .1 - dz * .035, 0, dz * .1 + dx * .035, dx * .1 + dz * .035, 0, dz * .1 - dx * .035, dx * l, 1 - .12 * i, dz * l); for (let k = 0; k < 3; k++) N.push(0, 1, 0); }

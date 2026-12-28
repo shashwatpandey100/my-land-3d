@@ -446,6 +446,7 @@ const solids = [];
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
   for (const [x, z, h] of trunks) { const r = .25 + h * .022, y = z < -14 || x > 101 ? WATER : 0; add(x - r, y, z - r, x + r, h, z + r, () => trees.visible); } }
+solids.push(rooms.gate.solid);
 const fixed = solids.length, houseSolids = () => { solids.length = fixed; for (const s of rooms.now.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visible && roof.visible : () => mine.visible }); };      // the house's own walls come after everything that never changes
 houseSolids();
 const me = makeWalker(solids, WATER);
@@ -568,6 +569,7 @@ function hideBlocked() {                 // at eye level, hide labels that are b
 function swing(dt) { let moving = false; for (const d of rooms.now.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < (d.wide ? 7.5 : 5.2) && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; }
   rooms.now.lids.forEach((l, i) => { const want = opened.has(i) ? .55 : 0; if (l.now === want) return; l.now += (want - l.now) * (1 - Math.exp(-4 * dt)); if (Math.abs(want - l.now) < .004) l.now = want; l.set(l.now); moving = true; });
+  if (rooms.gate.step(dt, look && !fly && rooms.gate.near(me.x, me.z, me.feet))) moving = true;
   return moving; }
 /* skylights: each sash opens on its own, with E (or the button on the screen) when standing under or beside it, or by clicking on it; what is open is remembered in this browser */
 let opened = new Set(); try { opened = new Set(JSON.parse(localStorage.getItem('skylights-open') || '[]')); } catch {}
