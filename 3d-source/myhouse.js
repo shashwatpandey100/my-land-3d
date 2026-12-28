@@ -121,7 +121,6 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load, sand
     /* the same on both sides of the main door: a path straight to the steps, a path across from edge to edge, lawns left and right, a round bed in the middle of the front lawn, and a short path to the steps of the mandir */
     const m0 = MANDIR.x - 1.7, m1 = MANDIR.x + 1.7, mz = MANDIR.z + 6.2; if (green) { pave(CAR + .1, 17.2, L - .02, 22.4, { along: 'x' }); pave(m0, mz, m1, 17.15); pave(MID - 3, 22.45, MID + 3, S0); }
     if (green) for (const q of [[CAR + .1, T0, m0 - .05, 17.15], [m1 + .05, T0, L, 17.15], [m0 - .05, T0, m1 + .05, mz - .05], [MID + 3.05, 22.45, L, GHUR], [CAR + .1, 22.45, MID - 3.05, 23.1], [E + .1, 23.1, MID - 3.05, GHUR], [E + .35, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, L, S0], [E + .35, S0, MID - step - .05, PO - 1.05], [MID + step + .05, S0, L, PO - 1.05]]) if (q[2] - q[0] > .2) lawn(...q);
-    if (green && X1 < 37.9) lawn(X1 + .05, PO - 1.05, 38.23, F - 1.05);
     house.traverse(m => { if (m.userData.tile) m.material = green ? m.userData.tile : sand; });
     lay(slabs, look); bedsAt(p, green);
     { const g = new T.BoxGeometry(.3, 1, 10).toNonIndexed(), P = g.attributes.position;      // closed side of the sloping part of the lane, up to the low edge
