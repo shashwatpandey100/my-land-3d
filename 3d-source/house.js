@@ -25,6 +25,7 @@ export const pillarsAt = cfg => { const { X0, X1, MID, D } = plan(cfg); const a 
 /* the side towards the lane: pillars, between them a very big door in the middle and a big window on each side */
 export const LANE = [[53.25, 54.65], [60.25, 61.65], [69.35, 70.75], [76.35, 77.75]];
 export const ALBEDO = { white: [.84, .835, .82], roofwhite: [.8, .8, .78], teak: [.4, .22, .1], cab: [.36, .32, .26], splash: [.74, .72, .66], inox: [.5, .5, .49], dark: [.085, .085, .08], stone: [.2, .2, .2], granite: [.04, .04, .042], marble: [.78, .77, .74], oxide: [.27, .29, .23], wash: [.62, .63, .62], plinth: [.3, .3, .3], frame: [.85, .85, .84], iron: [.03, .03, .03], steel: [.5, .5, .5], brass: [.5, .36, .15], tile: [.5, .17, .07], plank: [.42, .16, .07], pitwall: [.42, .43, .42], land: [.34, .33, .22], leaf: [.09, .15, .05], pave: [.52, .51, .47], pebble: [.6, .57, .5], outside: [.75, .74, .72], glass: [0, 0, 0], lamp: [.9, .9, .9], blockwall: [.5, .49, .46], slab: [.1, .107, .115], blacktile: [.035, .037, .04], redbrick: [.33, .12, .075], chev: [.24, .24, .23], gravel: [.3, .3, .29], tread: [.36, .19, .08] };
+ALBEDO.front = ALBEDO.slab;
 
 export function buildHouse(T, cfg = START) {
   const { X0, X1, XI, OV, HR, W, MID, D, E, ZF, PO, SW, SX, hall, B: balcony, R: gap, C: covered } = plan(cfg), XB = X0 - OV, Z0 = ZF, ZI = ZF + .75, ZR = ZF - .75;      // XI = inner side of the wall towards the lane, XB = edge of the balcony, ZI = inner side of the front wall, ZR = where the roof over the verandah meets the one over the house
@@ -94,9 +95,10 @@ export function buildHouse(T, cfg = START) {
 
   /* ----- ground: dark slabs from the road through the lane into the courtyard, a strip of pebbles along Nikhil's wall ----- */
   const base = (mat, x0, z0, x1, z1, y, holes = []) => panel(mat, 1, [x0, 0, z0], [x1, y, z1], holes, { sides: 0, coarse: 1.6, grain: 0 });
-  base('slab', .75, .15, 13.4, 23, .15); 
-  loose.push({ mat: 'slab', ramp: [.75, E, 23, 33, .15, G] }); for (let i = 0; i < 12; i++) solids.push({ x0: .75, y0: 0, z0: 23 + i * 10 / 12, x1: E, y1: .15 + (G - .15) * (i + 1) / 12, z1: 33, roof: 0 });
-  base('gravel', .75, 34.3, 1.35, 77, G - .02); base('slab', 1.35, 33, X0, 77, G); if (E > X0 + .01) base('slab', X0, 33, E, PO, G); base('slab', .75, 77, X0, YARD, G);
+  base('front', .75, .15, 13.4, 23, .15);      // 'front': the same dark slabs, in front of the house only. They turn to sand with the front garden
+  loose.push({ mat: 'front', ramp: [.75, E, 23, 33, .15, G] }); for (let i = 0; i < 12; i++) solids.push({ x0: .75, y0: 0, z0: 23 + i * 10 / 12, x1: E, y1: .15 + (G - .15) * (i + 1) / 12, z1: 33, roof: 0 });
+  base('gravel', .75, 34.3, 1.35, 77, G - .02); base('front', 1.35, 33, X0, PO, G); base('slab', 1.35, PO, X0, 77, G); if (E > X0 + .01) base('front', X0, 33, E, PO, G);
+  if (X1 < 38) base('slab', X1 + .02, ZF - 1, 38.23, 99.2, .15);      // the lane beside Monu: the same dark slabs, at ground level base('slab', .75, 77, X0, YARD, G);
   const [tx, tz] = TREE, C = 5.5; base('slab', -17.75, YARD, X0, Z1, G, [[tx - C, tx + C, tz - C, tz + C]]); base('chev', tx - C, tz - C, tx + C, tz + C, G); base('slab', -17.75, Z1, -4, 108.75, G);
   block('plinth', E, 0, 33, E + .3, G + .08, PO, { coarse: 3 });                           // low edge between the lane and the front garden
 

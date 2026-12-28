@@ -6,7 +6,7 @@ const T0 = .75, TALL = 15, LOW = 6.78, SIDE = 12.85;          // wall thickness;
 export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
 const CAR = 13.4;                            // the car space reaches from Nikhil's side to here
 
-export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load }) {
+export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load, sand }) {
   const put = (m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); m.receiveShadow = true; parent.add(m); return m; };
   const block = (x0, z0, x1, z1, h) => { box(x0, z0, x1, z1, h, white, white, 0, parent).visible = false; };
 
@@ -122,7 +122,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, roof, load }) {
     const m0 = MANDIR.x - 1.7, m1 = MANDIR.x + 1.7, mz = MANDIR.z + 6.2; if (green) { pave(CAR + .1, 17.2, L - .02, 22.4, { along: 'x' }); pave(m0, mz, m1, 17.15); pave(MID - 3, 22.45, MID + 3, S0); }
     if (green) for (const q of [[CAR + .1, T0, m0 - .05, 17.15], [m1 + .05, T0, L, 17.15], [m0 - .05, T0, m1 + .05, mz - .05], [MID + 3.05, 22.45, L, GHUR], [CAR + .1, 22.45, MID - 3.05, 23.1], [E + .1, 23.1, MID - 3.05, GHUR], [E + .35, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, L, S0], [E + .35, S0, MID - step - .05, PO - 1.05], [MID + step + .05, S0, L, PO - 1.05]]) if (q[2] - q[0] > .2) lawn(...q);
     if (green && X1 < 37.9) lawn(X1 + .05, PO - 1.05, 38.23, F - 1.05);
-    if (p.R >= 1) pave(X1 + .02, F - 1, 38.23, 99.2);                                   // the lane beside Monu
+    house.traverse(m => { if (m.userData.tile) m.material = green ? m.userData.tile : sand; });
     lay(slabs, look); bedsAt(p, green);
     { const g = new T.BoxGeometry(.3, 1, 10).toNonIndexed(), P = g.attributes.position;      // closed side of the sloping part of the lane, up to the low edge
       for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) > 0 ? .23 + (G + .08 - .23) * (P.getZ(i) + 5) / 10 : 0);

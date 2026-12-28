@@ -2,7 +2,7 @@
    1 it can be built and every material exists   2 windows and roof glass follow the rule   3 nothing stands in a door or window
    4 no railing runs into a wall   5 the roofed courtyard has no gap to the sky   6 no two surfaces lie in the same place (they would flicker) */
 import * as T from 'three'; import fs from 'fs'; import { buildHouse, plan, skylights, LIMIT, WIN_GAP, RT, HIGH, ALBEDO } from './house.js'; import { houseMeshes } from './housemesh.js';
-const src = fs.readFileSync('rooms3d.js', 'utf8'), known = new Set([...src.matchAll(/add\('(\w+)'|M\.(\w+) = wrap/g)].map(m => m[1] || m[2]));
+const src = fs.readFileSync('rooms3d.js', 'utf8'), known = new Set([...src.matchAll(/add\('(\w+)'|M\.(\w+) = (?:wrap|M\.\w+\.clone)/g)].map(m => m[1] || m[2]));
 const found = new Map(), bad = (what, cfg) => { const k = `${cfg.L}/${cfg.R}/${cfg.B}/${cfg.C}`; found.has(what) ? found.get(what).push(k) : found.set(what, [k]); };
 const sizes = []; for (let L = LIMIT.L[0]; L <= LIMIT.L[1]; L += .5) for (let R = LIMIT.R[0]; R <= LIMIT.R[1]; R += .5) for (const B of [0, 1]) for (const C of [0, 1]) sizes.push({ L, R, B, C });
 const cross = (a, b, e = .03) => [0, 1, 2].every(k => a.lo[k] < b.hi[k] - e && a.hi[k] > b.lo[k] + e), txt = b => b.mat + ' x' + [b.lo[0], b.hi[0]].map(v => v.toFixed(1)).join('..') + ' y' + [b.lo[1], b.hi[1]].map(v => v.toFixed(1)).join('..') + ' z' + [b.lo[2], b.hi[2]].map(v => v.toFixed(1)).join('..');

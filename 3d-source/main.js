@@ -344,7 +344,7 @@ let leaf; const trunks = [];
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; leaf = new T.MeshStandardMaterial({ map: t, alphaTest: .45, side: T.DoubleSide, roughness: 1 }); }
 
 own(733, () => buildGarden({ T, R, trees, leaf }));
-let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, roof, load }); });
+let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, roof, load, sand: M.myLand }); });
 
 /* ---------- Monu's old shed, built from the photos: open front, bent tin roof, brick pillars, firewood ---------- */
 into = shed;
