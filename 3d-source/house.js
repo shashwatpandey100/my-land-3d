@@ -11,7 +11,7 @@ export const TREE = [-4.5, 88];
    B = the balcony over Nikhil's lane, always 3 ft. X0 and X1 = the outside of the house, OV = width of the balcony, XI and HR = inner side of the walls towards Nikhil and Monu,
    W = width of the house, hall = width of the hall, D = width of the front door, MID = its middle (the middle of the hall), ZF = front of the house, PO = front edge of the verandah,
    SX = the one long wall between hall and bedroom 2, and between bedroom 1 and kitchen (its left side), SW = width of the rooms along Monu. */
-export const START = { L: 6, R: 3, B: 1, C: 1 }, LIMIT = { L: [4, 12], R: [0, 10] };
+export const START = { L: 8, R: 0, B: 1, C: 1 }, LIMIT = { L: [4, 12], R: [0, 10] };
 export const plan = ({ L, R, B, C = 0 } = START) => { const X0 = .75 + L, X1 = 38.25 - R, W = X1 - X0, HR = X1 - .75, XI = X0 + .75, SW = Math.max(6, Math.min(12, (W - 1.5) * 12 / 28)), SX = HR - SW - .5, hall = SX - XI;
   const D = Math.max(4.5, Math.min(8, hall * 8 / 15.5)), MID = (XI + SX) / 2;
   return { L, R, B, C, X: 0, M: 0, X0, X1, XI, OV: B ? 3 : 0, HR, W, MID, D, ZF: 53.25, PO: 46.25, SW, SX, hall, E: Math.max(X0, Math.min(13.4, MID - D / 2 - 1.6)) }; };      // E = edge of the car space in front of the house: full width up to the verandah, unless the steps are in the way

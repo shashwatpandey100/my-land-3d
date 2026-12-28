@@ -33,7 +33,7 @@ export function makeDaytime({ scene, dir, sun, hemi, rooms, night, changed, rele
   let shiny = [];                      // materials that give a little light of their own: new white paint and the lamps
   const gather = () => { const seen = new Set(); scene.traverse(o => { const m = o.material; if (m && m.emissive && !seen.has(m) && m.emissive.getHex()) { seen.add(m); shiny.push([m, m.emissiveIntensity]); } }); };
 
-  let wet = false, at = 9; const hazy = [scene.fog.near, scene.fog.far];
+  let at = 9;
   function set(t) {
     if (!shiny.length) gather();
     const { el, az } = sunAt(t), up = el > -1.5;
@@ -50,8 +50,7 @@ export function makeDaytime({ scene, dir, sun, hemi, rooms, night, changed, rele
     domeMat.uniforms.opacity.value = step(3, -9, el); sky.visible = el < 6; dome.rotation.y = (t - 20) * .26;      // the stars turn slowly through the night
     moon.position.copy(vec(-el, az + 180)).multiplyScalar(860); halo.position.copy(moon.position); moon.material.opacity = halo.material.opacity = step(5, -4, el);
     garden?.set(lamps);
-    if (wet) { const grey = C('#20252e').lerp(C('#9aa3a8'), k); scene.background.copy(grey); scene.fog.color.copy(grey); sun.intensity *= .12; hemi.color.lerp(C('#aab4bd'), .6 * k); hemi.intensity *= .85; LIGHT.day.value.multiply(new T.Color(.6, .63, .67)); domeMat.uniforms.opacity.value = 0; }
-    scene.fog.near = hazy[0] * (wet ? .65 : 1); scene.fog.far = hazy[1] * (wet ? .75 : 1); at = t; sky.visible = !wet && el < 6;
+    at = t; sky.visible = el < 6;
     changed();
   }
 
@@ -67,7 +66,7 @@ export function makeDaytime({ scene, dir, sun, hemi, rooms, night, changed, rele
   input.onchange = () => { input.blur(); released(); };
   const asked = /[#&]t=([\d.]+)/.exec(location.hash), start = asked ? Math.min(23.9, +asked[1]) : MORNING;
   show(start); if (start !== MORNING) set(start);
-  return { rain: on => { wet = on; set(at); changed(); released(); }, follow: cam => { sky.position.copy(cam.position); garden?.check(rooms.wide); }, lampsAt: n => garden?.move(n.spots, n.strips) };
+  return { follow: cam => { sky.position.copy(cam.position); garden?.check(rooms.wide); }, lampsAt: n => garden?.move(n.spots, n.strips) };
 }
 
 /* Small lamps sunk in the ground that throw warm light up the walls, and thin light strips under the edges, as in the photo. The lamps do not

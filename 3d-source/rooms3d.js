@@ -1,14 +1,13 @@
 /* Puts the house on the screen: materials, stored daylight, doors that open by themselves. Sizes live in house.js. */
-import { houseMeshes } from './housemesh.js'; import { AXIS, ROW, TREE, START, plan } from './house.js'; import { bakeData } from './bakedata.js'; import { relight } from './relight.js';
-import lightOne from './tex/light.bin'; import nightOne from './tex/night.bin'; import { LIGHT } from './daytime.js'; import teakURL from './tex/teak.webp'; import floorURL from './tex/floor.webp'; import floorNURL from './tex/floorn.webp'; import oxideURL from './tex/oxide.webp'; import graniteURL from './tex/granite.webp';
+import { makeFloors } from './floors.js'; import { houseMeshes } from './housemesh.js'; import { AXIS, ROW, TREE, START, plan } from './house.js'; import { bakeData } from './bakedata.js'; import { relight } from './relight.js';
+import lightOne from './tex/light.bin'; import nightOne from './tex/night.bin'; import { LIGHT } from './daytime.js'; import teakURL from './tex/teak.webp'; import graniteURL from './tex/granite.webp';
 
 export function buildRooms({ T, R, load, paint, parent, roof }) {
   const tex = (url, w, h, color = true) => { const t = load(url, color); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / w, 1 / h); return t; };
   const teak = tex(teakURL, 3.3, 3.3), stone = tex(graniteURL, 5, 5), M = {}, add = (n, o) => { const m = new T.MeshStandardMaterial({ roughness: .9, shadowSide: T.DoubleSide, ...o }); M[n] = m; return m; };
   add('white', { color: '#fbfaf6', roughness: .92 }); add('roofwhite', { color: '#dcdad3', roughness: .95 }); add('frame', { color: '#f3f3f0', roughness: .45 });
   add('teak', { map: teak, color: '#e2b98f', roughness: .46 });
-  const fm = tex(floorURL, 8, 8), fn = tex(floorNURL, 8, 8, false); for (const t of [fm, fn]) t.offset.set(-(AXIS % 2) / 8, -(ROW % 2) / 8);      // joints meet the brass dots
-  add('dark', { map: fm, color: '#c9c9c4', normalMap: fn, normalScale: new T.Vector2(.24, .24), roughness: .27 }); add('oxide', { map: tex(oxideURL, 8, 8), roughness: .3 });
+  add('dark', { color: '#3a3b3c', roughness: .3 }); add('oxide', { color: '#3a3b3c', roughness: .3 });
   add('stone', { map: stone, color: '#6f7070', roughness: .5 }); add('granite', { color: '#1b1c1d', roughness: .28 }); add('plinth', { color: '#7d7e7c', roughness: .8 });
   add('wash', { color: '#c9cbc8', roughness: .35 }); add('steel', { color: '#c8cacb', roughness: .28, metalness: .9 }); add('alu', { color: '#d3d8db', roughness: .42, metalness: .3 }); add('iron', { color: '#1c1c1d', roughness: .5, metalness: .4 }); add('brass', { color: '#b98d45', roughness: .35, metalness: .75 });
   add('lamp', { color: '#fff', emissive: '#fff4dc', emissiveIntensity: .9 });
@@ -77,5 +76,6 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
     if (!got) { got = await relight(D, { gaveUp: () => me !== wanted }); if (!got) return false; D.H.bakedNow = 1; done.set(k, got); if (done.size > 60) done.delete([...done.keys()][1]); }
     if (me !== wanted) return false;
     const old = rooms.now; rooms.now = rooms.all[0] = make(cfg, D, got.day, got.night); old.drop(); shown = k; rooms.size = cfg; return true; };
+  rooms.floors = makeFloors({ T, mats: [M.dark, M.oxide, M.blacktile], load, offset: [-(AXIS % 2) / 8, -(ROW % 2) / 8] });      // hall, kitchen, bedrooms and verandah; washrooms keep their own
   return rooms;
 }
