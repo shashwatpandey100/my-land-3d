@@ -1,5 +1,5 @@
 /* Puts the house on the screen: materials, stored daylight, doors that open by themselves. Sizes live in house.js. */
-import { makeFloors } from './floors.js'; import { houseMeshes } from './housemesh.js'; import { FL, AXIS, ROW, TREE, START, plan } from './house.js'; import { bakeData } from './bakedata.js'; import { relight } from './relight.js';
+import { makeFloors } from './floors.js'; import { furnish } from './furnish.js'; import { furnitureSolids } from './fitout.js'; import { houseMeshes } from './housemesh.js'; import { FL, AXIS, ROW, TREE, START, plan } from './house.js'; import { bakeData } from './bakedata.js'; import { relight } from './relight.js';
 import lightOne from './tex/light.bin'; import nightOne from './tex/night.bin'; import { LIGHT } from './daytime.js'; import teakURL from './tex/teak.webp'; import graniteURL from './tex/granite.webp';
 
 export function buildRooms({ T, R, load, paint, parent, roof }) {
@@ -24,8 +24,17 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   M.redbrick.bumpMap = M.redbrick.map; M.redbrick.bumpScale = 2;
   M.chev = wrap(paint(1024, 11, 11, (g, p) => { const n = 8, u = p / n; for (let r = -2; r < n + 1; r++) for (let k = 0; k < n; k++) { const up = k % 2, y = r * u, light = (r + 8) % 2; for (const half of [0, 1]) { const v = R(-5, 5), b = light ? 196 : 58, a = up ? u : 0, c = up ? 0 : u, m = (a + c) / 2, x = (k + half / 2) * u, l = half ? m : a, q = half ? c : m; g.fillStyle = `rgb(${b + v | 0},${b + v + (light ? -1 : 3) | 0},${b + v + (light ? -6 : 7) | 0})`; g.beginPath(); g.moveTo(x, y + l); g.lineTo(x + u / 2, y + q); g.lineTo(x + u / 2, y + q + u); g.lineTo(x, y + l + u); g.closePath(); g.fill(); g.strokeStyle = 'rgba(20,22,24,.7)'; g.lineWidth = 2; g.stroke(); } } grit(g, p, 14000, .02, .07); }), 11, 11, { roughness: .4 }); M.chev.map.offset.set(-(TREE[0] - 5.5) / 11, -(TREE[1] - 5.5) / 11);
   M.gravel = wrap(paint(512, 2, 2, (g, p) => { g.fillStyle = '#55534e'; g.fillRect(0, 0, p, p); for (let i = 0; i < 2600; i++) { const v = R(120, 225); g.fillStyle = `rgb(${v | 0},${v - 3 | 0},${v - 10 | 0})`; g.beginPath(); g.ellipse(R(0, p), R(0, p), R(5, 11), R(4, 7), R(0, 3), 0, 7); g.fill(); } }), 2, 2);
+  /* for the furniture */
+  const around = (g, p, fn) => { for (const x of [-p, 0, p]) for (const y of [-p, 0, p]) { g.save(); g.translate(x, y); fn(); g.restore(); } };
+  const cloth = (base, size, ft, draw, o) => wrap(paint(size, ft, ft, (g, p) => { g.fillStyle = base; g.fillRect(0, 0, p, p); draw(g, p); grit(g, p, p * 14, .03, .1); }), ft, ft, o);
+  M.rug = cloth('#c9bda4', 512, 3, (g, p) => { g.strokeStyle = '#efe8d8'; g.lineWidth = 9; const u = p / 4; for (let i = -1; i <= 4; i++) for (let k = -1; k <= 4; k++) { const x = i * u + (k % 2) * u / 2, y = k * u; g.strokeRect(x + u * .2, y + u * .2, u * .6, u * .6); g.beginPath(); g.moveTo(x + u * .8, y + u * .5); g.lineTo(x + u * 1.2, y + u * .5); g.stroke(); } }, { roughness: 1 });
+  M.floral = cloth('#9aa085', 512, 2.2, (g, p) => { for (let i = 0; i < 90; i++) { const x = R(0, p), y = R(0, p), r = R(8, 20), c = i % 2 ? '#e3d9bd' : '#6f7758'; around(g, p, () => { g.fillStyle = c; for (let k = 0; k < 5; k++) { const a = k * 1.256 + i; g.beginPath(); g.ellipse(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .8, r * .42, a, 0, 6.3); g.fill(); } }); } }, { roughness: .95 });
+  for (let n = 0; n < 3; n++) { M['art' + n] = wrap(paint(512, 1, 1, (g, p) => { const q = g.createLinearGradient(0, 0, 0, p); q.addColorStop(0, '#f4efe4'); q.addColorStop(1, ['#d6ae6e', '#cf9f68', '#dcc595'][n]); g.fillStyle = q; g.fillRect(0, 0, p, p); g.lineCap = 'round';
+    for (let i = 0; i < 4 + n; i++) { const x = p * (.2 + .6 * (i + R(0, .7)) / (4 + n)), h = p * R(.45, .8), tx = x + R(-50, 50), ty = p - h; g.strokeStyle = '#6e4c28'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, p); g.quadraticCurveTo(x + R(-25, 25), p - h / 2, tx, ty); g.stroke();
+      if (n === 2) { g.strokeStyle = '#a8824e'; g.lineWidth = 12; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + R(-6, 6), ty + 46); g.stroke(); } else for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, r = R(20, 42); g.strokeStyle = '#6e4c28'; g.lineWidth = 3; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + Math.cos(a) * r, ty + Math.sin(a) * r * .7); g.stroke(); g.fillStyle = n ? '#fbf7ee' : '#b98f52'; g.beginPath(); g.arc(tx + Math.cos(a) * r, ty + Math.sin(a) * r * .7, n ? 8 : 4.5, 0, 6.3); g.fill(); } } }), 1, 1, { roughness: .8 }); M['art' + n].map.repeat.set(1, 1); }
+  add('mirror', { color: '#dfe3e3', roughness: .03, metalness: 1 });
   add('warm', { color: '#ffe2ae', emissive: '#ffb95e', emissiveIntensity: 1.1 });
-  const SHINY = ['splash', 'dark', 'oxide', 'granite', 'stone', 'wash', 'teak', 'steel', 'alu', 'brass', 'glass', 'skyglass', 'frame', 'iron', 'slab', 'front', 'chev', 'blacktile'];
+  const SHINY = ['mirror', 'splash', 'dark', 'oxide', 'granite', 'stone', 'wash', 'teak', 'steel', 'alu', 'brass', 'glass', 'skyglass', 'frame', 'iron', 'slab', 'front', 'chev', 'blacktile'];
 
   /* the stored light replaces the flat sky light of the scene; sun and shadows stay live */
   const bake = sh => { Object.assign(sh.uniforms, { uDay: LIGHT.day, uNight: LIGHT.night, uMoved: LIGHT.moved });
@@ -65,17 +74,21 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   const probe = (x, y, z) => { if (!parent.visible) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
   const drop = () => { for (const g of [here, above]) { g.traverse(m => m.geometry?.dispose()); g.removeFromParent(); } };
   parent.add(here); roof.add(above);      // last: until here nothing of the new house is on the screen
+  H.solids.push(...furnitureSolids(cfg));      // what you bump into, for this width of lanes
   return { H, doors, lids, probe, drop, ...plan(cfg), on: () => here.visible }; };
   const key = c => `${c.L}_${c.R}_${c.B}_${c.C}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
   const first = make(START, houseMeshes(T, false, START), lightOne, nightOne);
   let wanted = 0, shown = key(START);
   const rooms = { all: [first], now: first, size: { ...START }, M, SHINY, probe: (...p) => rooms.now.probe(...p) };
+  /* the furniture is made once and moved to its walls when the lanes change */
+  const furniture = furnish({ T, M, load, paint, skin: m => { m.onBeforeCompile = bake; m.customProgramCacheKey = () => 'house'; return m; }, done: () => rooms.changed?.() });
+  furniture.arrange(START); parent.add(furniture);
   /* a new size: build the house, work out its light (a second or two the first time, kept after that), then swap. false = nothing changed */
   rooms.set = async cfg => { const me = ++wanted, k = key(cfg); if (k === shown) return false;
     let got = done.get(k); const D = got ? houseMeshes(T, false, cfg) : bakeData(T, cfg);
     if (!got) { got = await relight(D, { gaveUp: () => me !== wanted }); if (!got) return false; D.H.bakedNow = 1; done.set(k, got); if (done.size > 60) done.delete([...done.keys()][1]); }
     if (me !== wanted) return false;
-    const old = rooms.now; rooms.now = rooms.all[0] = make(cfg, D, got.day, got.night); old.drop(); shown = k; rooms.size = cfg; return true; };
+    const old = rooms.now; rooms.now = rooms.all[0] = make(cfg, D, got.day, got.night); old.drop(); shown = k; rooms.size = cfg; furniture.arrange(cfg); return true; };
   rooms.floors = makeFloors({ T, mats: [M.dark, M.oxide, M.blacktile], load, offset: [-(AXIS % 2) / 8, -(ROW % 2) / 8] });      // hall, kitchen, bedrooms and verandah; washrooms keep their own
   return rooms;
 }

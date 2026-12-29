@@ -10,3 +10,4 @@ node_modules/
 .vercel
 # the Mixamo person may only be shared inside the finished page, not as a file of its own
 /3d-source/tex/person.glb
+/3d-source/furn/*.glb

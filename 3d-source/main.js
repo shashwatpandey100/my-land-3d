@@ -617,6 +617,7 @@ const joined = join(T, [world, trees, monuNow, monuLater, shed, grey]);
 /* the house is drawn before the ground and the plants, so whatever it hides costs nothing */
 for (const g of [world, trees, shed, monuNow]) g.traverse(m => { if (m.isMesh && !m.material.transparent) m.renderOrder = m.isInstancedMesh ? 2 : [M.paddy, M.soil, M.village, M.myLand].includes(m.material) ? 3 : 1; });
 /* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */
+rooms.changed = () => { stale = true; mirrored = false; draw(); };      // the ready-made models arrive a moment after the walls
 day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(SIZE, mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
 const sow = on => { rooms.green(on); $('#green').checked = on; try { localStorage.setItem('no-garden', on ? '' : '1'); } catch {} stale = true; draw(); };
 /* the floor finish: remembered; terracotta comes in colours and remembers the one last picked */
