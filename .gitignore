@@ -4,6 +4,7 @@
 !/.vercelignore
 !/vercel.json
 !/my-land-3d-version-2.html
+!/demo.html
 !/3d-source/
 node_modules/
 .DS_Store
