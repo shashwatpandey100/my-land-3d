@@ -4,6 +4,9 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": ".",
-  "redirects": [{ "source": "/my-land-3d.html", "destination": "/", "permanent": false }],
-  "rewrites": [{ "source": "/", "destination": "/my-land-3d-version-2.html" }]
+  "redirects": [
+    { "source": "/my-land-3d.html", "destination": "/", "permanent": false },
+    { "source": "/my-land-3d-version-2.html", "destination": "/", "permanent": false },
+    { "source": "/demo.html", "destination": "/", "permanent": false }
+  ]
 }
